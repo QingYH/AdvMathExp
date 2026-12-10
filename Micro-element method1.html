@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>微元法（元素法）交互式演示</title>
+
+<!-- MathJax 公式渲染 -->
+<script>
+  window.MathJax = {
+    tex: { inlineMath: [['$','$'], ['\\(','\\)']], displayMath: [['$$','$$'], ['\\[','\\]']] },
+    svg: { fontCache: 'global' }
+  };
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-mml-chtml.js" id="MathJax-script" async></script>
+
+<style>
+  :root{
+    --ink:#22324a;
+    --ink-soft:#4a5a72;
+    --paper:#fffdf8;
+    --paper-2:#f7f2e7;
+    --line:#e3d8bf;
+    --blue:#22406b;
+    --gold:#c89b3c;
+    --gold-deep:#9c7422;
+    --rose:#9c4a63;
+    --teal:#3d8a8a;
+    --violet:#6b5b95;
+    --shadow:0 10px 30px rgba(60,50,20,.12);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    color:var(--ink);
+    background:linear-gradient(135deg,#f7f3ea 0%,#e9f0f5 55%,#f2eaf0 100%);
+    min-height:100vh;
+    line-height:1.65;
+    padding:clamp(12px,3vw,28px);
+  }
+  .wrap{max-width:1080px;margin:0 auto}
+
+  header.hero{
+    background:linear-gradient(135deg,rgba(34,64,107,.95),rgba(62,108,116,.92));
+    color:#fff;
+    border-radius:22px;
+    padding:clamp(18px,3.5vw,30px);
+    box-shadow:var(--shadow);
+    position:relative;
+    overflow:hidden;
+  }
+  header.hero::after{
+    content:"";position:absolute;right:-60px;top:-60px;width:220px;height:220px;
+    border-radius:50%;background:radial-gradient(circle,rgba(200,155,60,.35),transparent 70%);
+  }
+  header.hero h1{
+    font-size:clamp(22px,4vw,30px);
+    letter-spacing:.06em;font-weight:700;margin-bottom:8px;
+  }
+  header.hero p{font-size:clamp(14px,2.4vw,16px);opacity:.92;max-width:760px}
+  .steps{
+    display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;
+  }
+  .step{
+    background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);
+    border-radius:14px;padding:10px 14px;font-size:14px;flex:1 1 150px;
+  }
+  .step b{color:#f4d89a}
+  .step .formula{margin-top:4px;font-size:15px}
+
+  /* 选项卡 */
+  nav.tabs{
+    display:flex;gap:8px;flex-wrap:wrap;margin:20px 0 14px;
+  }
+  nav.tabs button{
+    appearance:none;border:1px solid var(--line);background:var(--paper);
+    color:var(--ink-soft);border-radius:999px;padding:10px 18px;
+    font-size:clamp(14px,2.4vw,16px);cursor:pointer;transition:all .2s;
+    box-shadow:0 2px 6px rgba(60,50,20,.08);
+  }
+  nav.tabs button .tag{
+    display:inline-block;margin-right:6px;font-weight:700;color:var(--gold-deep);
+  }
+  nav.tabs button.active{
+    background:linear-gradient(135deg,var(--blue),var(--teal));
+    color:#fff;border-color:transparent;
+  }
+  nav.tabs button.active .tag{color:#f4d89a}
+
+  .card{
+    background:var(--paper);border:1px solid var(--line);border-radius:22px;
+    box-shadow:var(--shadow);padding:clamp(14px,3vw,24px);
+  }
+  .scene-head{display:flex;flex-wrap:wrap;gap:10px;align-items:baseline;margin-bottom:12px}
+  .scene-head h2{font-size:clamp(18px,3vw,22px);color:var(--blue)}
+  .scene-head .sub{color:var(--ink-soft);font-size:14px}
+
+  .stage{
+    display:grid;grid-template-columns:1fr 1fr;gap:14px;
+  }
+  @media (max-width:720px){
+    .stage{grid-template-columns:1fr}
+  }
+  .panel{
+    background:var(--paper-2);border:1px dashed var(--line);border-radius:18px;
+    padding:10px;
+  }
+  .panel h3{
+    font-size:14px;color:var(--ink-soft);margin:2px 6px 8px;font-weight:600;
+  }
+  canvas{
+    display:block;width:100%;height:auto;border-radius:12px;background:#fff;
+    touch-action:pan-y;
+  }
+
+  /* 控件 */
+  .controls{
+    display:flex;flex-wrap:wrap;gap:16px;align-items:center;
+    margin-top:16px;padding:14px;background:var(--paper-2);border-radius:16px;
+  }
+  .ctrl{flex:1 1 180px;min-width:150px}
+  .ctrl label{font-size:14px;color:var(--ink-soft);display:flex;justify-content:space-between}
+  .ctrl label .val{color:var(--gold-deep);font-weight:700;font-variant-numeric:tabular-nums}
+  input[type=range]{
+    width:100%;margin-top:8px;appearance:none;height:6px;border-radius:6px;
+    background:linear-gradient(90deg,var(--blue),var(--teal));outline:none;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    appearance:none;width:22px;height:22px;border-radius:50%;
+    background:var(--gold);border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.25);cursor:pointer;
+  }
+  input[type=range]::-moz-range-thumb{
+    width:22px;height:22px;border-radius:50%;background:var(--gold);
+    border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.25);cursor:pointer;
+  }
+  .btn-row{display:flex;gap:10px;flex-wrap:wrap}
+  button.btn{
+    appearance:none;border:none;border-radius:12px;padding:11px 18px;font-size:15px;
+    cursor:pointer;transition:transform .15s,box-shadow .15s;
+  }
+  button.btn:active{transform:scale(.96)}
+  button.btn.primary{background:linear-gradient(135deg,var(--blue),var(--teal));color:#fff;box-shadow:0 4px 12px rgba(34,64,107,.3)}
+  button.btn.ghost{background:#fff;color:var(--blue);border:1px solid var(--line)}
+
+  .formula-box{
+    margin-top:16px;padding:16px 18px;border-radius:16px;
+    background:linear-gradient(135deg,#fbf6ea,#f3f7f6);border:1px solid var(--line);
+  }
+  .formula-box .desc{font-size:15px;color:var(--ink-soft);margin-bottom:6px}
+  .formula-box .math{font-size:clamp(16px,2.6vw,19px);color:var(--blue)}
+  .legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:10px;font-size:13px;color:var(--ink-soft)}
+  .legend i{display:inline-block;width:14px;height:14px;border-radius:4px;margin-right:6px;vertical-align:-2px}
+
+  footer{margin-top:22px;text-align:center;color:var(--ink-soft);font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <h1>微元法 · 元素法 · 交互式图解</h1>
+    <p>把一个依赖于区间 $[a,b]$ 的可加总量 $U$，先在微小局部 $[x,x+dx]$ 上求出它的近似微元 $dU=f(x)dx$，再沿区间累加（积分）得到总量。下面可拖动滑块、播放扫描，亲手“切出”段、条、壳、环、扇、弧等典型微元。</p>
+    <div class="steps">
+      <div class="step"><b>① 选元定区</b><div>选取变量 $x$，确定区间 $[a,b]$</div></div>
+      <div class="step"><b>② 写出微元</b><div>局部近似 $dU=f(x)\,dx$</div></div>
+      <div class="step"><b>③ 累加积分</b><div class="formula">$$U=\int_a^b f(x)\,dx$$</div></div>
+      <div class="step"><b>④ 检验误差</b><div>要求 $U$ 对 $dx$ 的误差为 $o(dx)$</div></div>
+    </div>
+  </header>
+
+  <nav class="tabs" id="tabs">
+    <button data-scene="seg" class="active"><span class="tag">段</span>细竖条 · 面积</button>
+    <button data-scene="strip"><span class="tag">条</span>细横条 · 面积</button>
+    <button data-scene="shell"><span class="tag">壳</span>圆柱壳 · 柱壳法</button>
+    <button data-scene="washer"><span class="tag">环</span>圆环薄片 · 切片法</button>
+    <button data-scene="sector"><span class="tag">扇</span>曲边扇形 · 极坐标</button>
+    <button data-scene="arc"><span class="tag">弧</span>弧段 · 微分三角形</button>
+  </nav>
+
+  <section class="card">
+    <div class="scene-head">
+      <h2 id="sceneTitle"></h2>
+      <span class="sub" id="sceneSub"></span>
+    </div>
+
+    <div class="stage">
+      <div class="panel">
+        <h3>整体图形 · 当前位置的微元（高亮）</h3>
+        <canvas id="mainCanvas"></canvas>
+      </div>
+      <div class="panel">
+        <h3>抽出的微元 · 放大示意</h3>
+        <canvas id="cellCanvas"></canvas>
+      </div>
+    </div>
+
+    <div class="controls">
+      <div class="ctrl">
+        <label>微元位置 <span class="val" id="xVal"></span></label>
+        <input type="range" id="xSlider" min="0" max="1000" value="500">
+      </div>
+      <div class="ctrl">
+        <label>微元厚度 <span class="val" id="dxVal"></span></label>
+        <input type="range" id="dxSlider" min="6" max="35" value="14">
+      </div>
+      <div class="btn-row">
+        <button class="btn primary" id="playBtn">▶ 播放扫描</button>
+        <button class="btn ghost" id="resetBtn">↺ 复位</button>
+      </div>
+    </div>
+
+    <div class="formula-box">
+      <div class="desc" id="sceneDesc"></div>
+      <div class="math" id="sceneMath"></div>
+      <div class="legend" id="sceneLegend"></div>
+    </div>
+  </section>
+
+  <footer>拖动滑块改变微元位置与厚度；播放时微元沿区间循环扫描。公式由 MathJax 渲染，页面已适配手机端。</footer>
+</div>
+
+<script>
+/* ============================================================
+ * 场景定义：四类典型微元
+ * 坐标约定：x ∈ [0,6]，y ∈ [0,3]
+ * ============================================================ */
+const TAU = Math.PI*2;
+
+const scenes = {
+  seg: {
+    title: "段 · 细竖条（面积微元）",
+    sub: "垂直于 $x$ 轴切出一条窄竖条",
+    a: 0.6, b: 5.4, vn: "x", dn: "dx",
+    f: x => 1.6 + 0.7*Math.sin(x),
+    g: x => 0.35,
+    desc: "在 $[x,x+dx]$ 上截一细竖条，其高为上下曲线之差 $h(x)=f(x)-g(x)$。以矩形近似该窄条，得到面积微元：",
+    math: "$$dA=\\bigl[f(x)-g(x)\\bigr]\\,dx,\\qquad A=\\int_a^b \\bigl[f(x)-g(x)\\bigr]\\,dx$$",
+    legend: [["#c89b3c","竖条微元"],["#22406b","上曲线 $y=f(x)$"],["#3d8a8a","下曲线 $y=g(x)$"]]
+  },
+  strip: {
+    title: "条 · 细横条（面积微元）",
+    sub: "平行于 $x$ 轴切出一条窄横条",
+    a: 0.6, b: 5.0, vn: "y", dn: "dy",
+    f: y => 4.2 + 1.0*Math.sin(y),
+    g: y => 1.4 + 0.7*Math.cos(y),
+    desc: "在 $[y,y+dy]$ 上截一窄横条，宽为左右曲线之差 $\\varphi(y)-\\psi(y)$，以矩形近似该横条，面积微元：",
+    math: "$$dA=\\bigl[\\varphi(y)-\\psi(y)\\bigr]\\,dy,\\qquad A=\\int_c^d \\bigl[\\varphi(y)-\\psi(y)\\bigr]\\,dy$$",
+    legend: [["#c89b3c","横条微元"],["#22406b","右曲线 $x=\\varphi(y)$"],["#3d8a8a","左曲线 $x=\\psi(y)$"]]
+  },
+  shell: {
+    title: "壳 · 圆柱壳（柱壳法求体积）",
+    sub: "竖直长条绕 $y$ 轴旋转成薄圆柱壳",
+    a: 0.5, b: 4.2, vn: "x", dn: "dx",
+    f: x => 2.2 - 0.18*(x-2)*(x-2),
+    g: () => 0,
+    desc: "把 $x$ 处的竖条绕 $y$ 轴旋转一周，得到内半径 $x$、高 $f(x)$、厚 $dx$ 的薄圆柱壳。其周长 $2\\pi x$、高 $f(x)$、厚 $dx$，体积微元：",
+    math: "$$dV=2\\pi x\\,f(x)\\,dx,\\qquad V=\\int_a^b 2\\pi x\\,f(x)\\,dx$$",
+    legend: [["#c89b3c","圆柱壳微元"],["#22406b","曲线 $y=f(x)$"],["#9c4a63","旋转轴 $y$ 轴"]]
+  },
+  washer: {
+    title: "环 · 圆环薄片（切片法求体积）",
+    sub: "垂直于 $x$ 轴切出一片圆环（washer）",
+    a: 0.6, b: 5.4, vn: "x", dn: "dx",
+    f: x => 1.5 + 0.35*Math.sin(x),
+    g: x => 0.55,
+    desc: "图形绕 $x$ 轴旋转，在 $x$ 处垂直切出厚度 $dx$ 的薄片。截面为圆环：外半径 $R=f(x)$，内半径 $r=g(x)$，薄片体积微元：",
+    math: "$$dV=\\pi\\bigl(R^2(x)-r^2(x)\\bigr)\\,dx,\\qquad R=f(x),\\ r=g(x)$$",
+    legend: [["#c89b3c","圆环薄片微元"],["#22406b","外轮廓 $R=f(x)$"],["#3d8a8a","内轮廓 $r=g(x)$"]]
+  },
+  sector: {
+    title: "扇 · 曲边扇形（极坐标面积）",
+    sub: "以极点为顶点切出小扇形",
+    a: 0.3, b: 2.6, vn: "θ", dn: "dθ",
+    f: th => 1.6 + 0.5*Math.sin(2*th),
+    g: () => 0,
+    desc: "在极角 $[\\theta,\\theta+d\\theta]$ 上取半径 $r(\\theta)$ 的小扇形，以圆弧代替曲边，面积微元：",
+    math: "$$dA=\\tfrac12 r^2(\\theta)\\,d\\theta,\\qquad A=\\int_\\alpha^\\beta \\tfrac12 r^2(\\theta)\\,d\\theta$$",
+    legend: [["#c89b3c","小扇形微元"],["#22406b","曲线 $r=r(\\theta)$"],["#9c4a63","极点"]]
+  },
+  arc: {
+    title: "弧 · 弧段微元（微分三角形）",
+    sub: "用切线段近似局部弧段",
+    a: 0.6, b: 5.4, vn: "x", dn: "dx",
+    f: x => 1.5 + 0.5*Math.sin(0.8*x),
+    g: () => 0,
+    desc: "在曲线局部，$dx$、$dy$ 与弧段 $ds$ 构成微分三角形，弧长微元由勾股定理给出：",
+    math: "$$ds=\\sqrt{1+[f'(x)]^2}\\,dx,\\qquad s=\\int_a^b \\sqrt{1+[f'(x)]^2}\\,dx$$",
+    legend: [["#6b5b95","微分三角形"],["#22406b","曲线 $y=f(x)$"],["#c89b3c","弧段微元 $ds$"]]
+  }
+};
+
+/* ---------------- 状态 ---------------- */
+const state = {
+  scene: "seg",
+  x: 3.0,
+  dx: 0.14,
+  playing: false,
+  t: 0
+};
+
+const $ = id => document.getElementById(id);
+const mainCv = $("mainCanvas"), cellCv = $("cellCanvas");
+const mctx = mainCv.getContext("2d"), cctx = cellCv.getContext("2d");
+
+/* ---------------- 坐标映射（主图） ---------------- */
+const ML=46, MR=18, MT=18, MB=34;
+function mapMain(cv, x, y){
+  const W=cv.width, H=cv.height;
+  const px = ML + (x/6)*(W-ML-MR);
+  const py = H-MB - (y/3)*(H-MT-MB);
+  return [px,py];
+}
+function setupCanvas(cv){
+  const dpr = window.devicePixelRatio||1;
+  const rect = cv.getBoundingClientRect();
+  cv.width = Math.max(280, rect.width*dpr);
+  cv.height = Math.max(240, rect.width*0.72*dpr);
+  cv.style.height = (rect.width*0.72)+"px";
+  const ctx = cv.getContext("2d");
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  return {W:rect.width, H:rect.width*0.72};
+}
+
+/* ---------------- 绘图辅助 ---------------- */
+function strokeCurve(ctx, cv, a, b, fn, color, lw=2){
+  ctx.beginPath();
+  for(let i=0;i<=120;i++){
+    const x=a+(b-a)*i/120, y=fn(x);
+    const [px,py]=mapMain(cv,x,y);
+    i===0?ctx.moveTo(px,py):ctx.lineTo(px,py);
+  }
+  ctx.strokeStyle=color;ctx.lineWidth=lw;ctx.lineJoin="round";ctx.stroke();
+}
+function fillRegion(ctx, cv, a, b, f, g, color){
+  ctx.beginPath();
+  for(let i=0;i<=120;i++){
+    const x=a+(b-a)*i/120, y=f(x);
+    const [px,py]=mapMain(cv,x,y); i===0?ctx.moveTo(px,py):ctx.lineTo(px,py);
+  }
+  for(let i=120;i>=0;i--){
+    const x=a+(b-a)*i/120, y=g(x);
+    const [px,py]=mapMain(cv,x,y); ctx.lineTo(px,py);
+  }
+  ctx.closePath();ctx.fillStyle=color;ctx.fill();
+}
+function drawAxes(ctx, cv, W, showYAxis){
+  const [x0,y0]=mapMain(cv,0,0);
+  ctx.strokeStyle="#b9c2cf";ctx.lineWidth=1.2;
+  ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(W-MR,y0);ctx.stroke();
+  if(showYAxis){
+    ctx.beginPath();ctx.moveTo(x0,MT);ctx.lineTo(x0,y0);ctx.stroke();
+  }
+  ctx.fillStyle="#8a97a8";ctx.font="12px sans-serif";
+  ctx.fillText("x", W-MR-14, y0+16);
+  if(showYAxis) ctx.fillText("y", x0-22, MT+10);
+}
+
+/* ---------------- 主图绘制 ---------------- */
+function drawMain(){
+  const s=scenes[state.scene], cv=mainCv, ctx=mctx;
+  const {W,H}=setupCanvas(cv);
+  ctx.clearRect(0,0,W,H);
+  switch(state.scene){
+    case "shell":   drawMainShell(ctx,W,H,s); break;
+    case "washer":  drawMainWasher(ctx,W,H,s); break;
+    case "strip":   drawMainStrip(ctx,W,H,s); break;
+    case "sector":  drawMainSector(ctx,W,H,s); break;
+    case "arc":     drawMainArc(ctx,W,H,s); break;
+    default:        drawMainFlat(ctx,W,H,s);
+  }
+}
+
+/* 二维整体图形：细竖条（段） */
+function drawMainFlat(ctx,W,H,s){
+  const cv=mainCv;
+  drawAxes(ctx,cv,W,false);
+  fillRegion(ctx,cv,s.a,s.b,s.f,s.g,"rgba(34,64,107,.10)");
+  strokeCurve(ctx,cv,s.a,s.b,s.f,"#22406b",2.4);
+  strokeCurve(ctx,cv,s.a,s.b,s.g,"#3d8a8a",2);
+
+  const x=state.x, dx=state.dx, x2=Math.min(x+dx,s.b);
+  const [px,pyTop]=mapMain(cv,x2,s.f(x));
+  const [,pyBot]=mapMain(cv,x2,s.g(x));
+  const [pxL]=mapMain(cv,x,0);
+  ctx.fillStyle="rgba(200,155,60,.65)";
+  ctx.strokeStyle="#9c7422";ctx.lineWidth=1.6;
+  ctx.beginPath();
+  ctx.moveTo(pxL,pyBot);ctx.lineTo(px,pyBot);ctx.lineTo(px,pyTop);ctx.lineTo(pxL,pyTop);
+  ctx.closePath();ctx.fill();ctx.stroke();
+
+  const [lx,ly]=mapMain(cv,x,-0.18);
+  ctx.fillStyle="#9c7422";ctx.font="12px sans-serif";ctx.textAlign="center";
+  ctx.fillText(s.dn, (lx+px)/2, ly+14);
+  ctx.textAlign="left";
+}
+
+/* 二维整体图形：细横条（条） */
+function drawMainStrip(ctx,W,H,s){
+  const ML2=46,MR2=18,MT2=18,MB2=34;
+  const y0=s.a,y1=s.b;
+  const X=xv=>ML2+((xv-0.7)/4.5)*(W-ML2-MR2);
+  const Y=yv=>MB2+((yv-y0)/(y1-y0))*(H-MT2-MB2);
+
+  // 区域填充
+  ctx.beginPath();
+  for(let i=0;i<=120;i++){const y=y0+(y1-y0)*i/120;const px=X(s.f(y)),py=Y(y);i===0?ctx.moveTo(px,py):ctx.lineTo(px,py);}
+  for(let i=120;i>=0;i--){const y=y0+(y1-y0)*i/120;ctx.lineTo(X(s.g(y)),Y(y));}
+  ctx.closePath();ctx.fillStyle="rgba(34,64,107,.10)";ctx.fill();
+
+  // 右、左曲线
+  ctx.beginPath();
+  for(let i=0;i<=120;i++){const y=y0+(y1-y0)*i/120;const px=X(s.f(y)),py=Y(y);i===0?ctx.moveTo(px,py):ctx.lineTo(px,py);}
+  ctx.strokeStyle="#22406b";ctx.lineWidth=2.4;ctx.lineJoin="round";ctx.stroke();
+  ctx.beginPath();
+  for(let i=0;i<=120;i++){const y=y0+(y1-y0)*i/120;const px=X(s.g(y)),py=Y(y);i===0?ctx.moveTo(px,py):ctx.lineTo(px,py);}
+  ctx.strokeStyle="#3d8a8a";ctx.lineWidth=2;ctx.stroke();
+
+  // 高亮横条
+  const y=state.x, dy=state.dx, y2=Math.min(y+dy,y1);
+  ctx.fillStyle="rgba(200,155,60,.65)";
+  ctx.strokeStyle="#9c7422";ctx.lineWidth=1.6;
+  ctx.beginPath();
+  ctx.moveTo(X(s.g(y)),Y(y));ctx.lineTo(X(s.f(y)),Y(y));
+  ctx.lineTo(X(s.f(y2)),Y(y2));ctx.lineTo(X(s.g(y2)),Y(y2));
+  ctx.closePath();ctx.fill();ctx.stroke();
+
+  ctx.fillStyle="#9c7422";ctx.font="12px sans-serif";
+  ctx.fillText("dy", X(s.g(y))-30, (Y(y)+Y(y2))/2+4);
+}
+
+/* 二维整体图形：曲边扇形（扇 · 极坐标） */
+function drawMainSector(ctx,W,H,s){
+  const O=[W/2,H*0.76];
+  const R=0.30*Math.min(W,H);
+  const th0=s.a, th1=s.b;
+  const Pt=(th,r)=>[O[0]+r*R*Math.cos(th), O[1]-r*R*Math.sin(th)];
+
+  // 区域填充
+  ctx.beginPath();ctx.moveTo(O[0],O[1]);
+  for(let i=0;i<=120;i++){const th=th0+(th1-th0)*i/120;const q=Pt(th,s.f(th));ctx.lineTo(q[0],q[1]);}
+  ctx.closePath();ctx.fillStyle="rgba(34,64,107,.10)";ctx.fill();
+
+  // 曲线 r(θ)
+  ctx.beginPath();
+  for(let i=0;i<=120;i++){const th=th0+(th1-th0)*i/120;const q=Pt(th,s.f(th));i===0?ctx.moveTo(q[0],q[1]):ctx.lineTo(q[0],q[1]);}
+  ctx.strokeStyle="#22406b";ctx.lineWidth=2.4;ctx.lineJoin="round";ctx.stroke();
+  // 边界射线
+  ctx.strokeStyle="#9c4a63";ctx.lineWidth=1.4;
+  [th0,th1].forEach(th=>{const q=Pt(th,s.f(th));ctx.beginPath();ctx.moveTo(O[0],O[1]);ctx.lineTo(q[0],q[1]);ctx.stroke();});
+
+  // 微元小扇形：两条径向边 + 贴合曲边 r(θ) 的弧段
+  const th=state.x, dth=state.dx*0.5, th2=Math.min(th+dth, th1);
+  const q1=Pt(th,s.f(th));
+  const q2=Pt(th2,s.f(th2));
+  ctx.beginPath();ctx.moveTo(O[0],O[1]);
+  ctx.lineTo(q1[0],q1[1]);
+  for(let i=1;i<=20;i++){const tt=th+(th2-th)*i/20;const q=Pt(tt,s.f(tt));ctx.lineTo(q[0],q[1]);}
+  ctx.closePath();
+  ctx.fillStyle="rgba(200,155,60,.65)";ctx.fill();ctx.strokeStyle="#9c7422";ctx.lineWidth=1.5;ctx.stroke();
+
+  // 标注 r、dθ
+  ctx.strokeStyle="#9c4a63";ctx.setLineDash([4,3]);
+  ctx.beginPath();ctx.moveTo(O[0],O[1]);ctx.lineTo(q1[0],q1[1]);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle="#9c4a63";ctx.font="12px sans-serif";
+  ctx.fillText("r", (O[0]+q1[0])/2-6, (O[1]+q1[1])/2-6);
+  ctx.fillStyle="#9c7422";ctx.fillText("dθ", q1[0]+6, q1[1]-8);
+}
+
+/* 二维整体图形：曲线弧段 + 微分三角形（弧） */
+function drawMainArc(ctx,W,H,s){
+  const cv=mainCv;
+  drawAxes(ctx,cv,W,false);
+  strokeCurve(ctx,cv,s.a,s.b,s.f,"#22406b",2.4);
+
+  const x=state.x, dx=state.dx;
+  const fp=(s.f(x+0.02)-s.f(x-0.02))/0.04;
+  const dy=fp*dx;
+  const [px,py]=mapMain(cv,x,s.f(x));
+  const [px2]=mapMain(cv,x+dx,0);
+  const sy=(H-MT-MB)/3;
+  const dyPx=dy*sy;
+  // 微分三角形
+  ctx.strokeStyle="#6b5b95";ctx.lineWidth=1.8;
+  ctx.beginPath();
+  ctx.moveTo(px,py);ctx.lineTo(px2,py);ctx.lineTo(px2,py-dyPx);ctx.closePath();ctx.stroke();
+  // 弧段 ds 高亮（沿曲线一小段）
+  ctx.strokeStyle="#c89b3c";ctx.lineWidth=3;
+  ctx.beginPath();
+  for(let i=0;i<=20;i++){const xx=x+dx*i/20;const [ax,ay]=mapMain(cv,xx,s.f(xx));i===0?ctx.moveTo(ax,ay):ctx.lineTo(ax,ay);}
+  ctx.stroke();
+  // 标注
+  ctx.fillStyle="#6b5b95";ctx.font="12px sans-serif";
+  ctx.fillText("dx", (px+px2)/2-6, py+16);
+  ctx.fillText("dy", px2+6, py-dyPx/2);
+  ctx.fillStyle="#c89b3c";ctx.fillText("ds", px+6, py-dyPx-6);
+}
+
+/* 三维整体图形：绕 y 轴的旋转体（壳法） */
+function drawMainShell(ctx,W,H,s){
+  const MT2=20,MB2=34, b=s.b;
+  const cx=W/2;
+  const sx=(W/2-30)/b;
+  const ymax=2.4;
+  const sy=(H-MT2-MB2)/ymax;
+  const baseY=H-MB2;
+  const X=x=>cx+x*sx, Y=y=>baseY-y*sy;
+
+  // 立体填充：右轮廓 → 底椭圆 → 左轮廓
+  ctx.beginPath();
+  for(let i=0;i<=120;i++){const x=s.a+(b-s.a)*i/120;const px=X(x),py=Y(s.f(x));i===0?ctx.moveTo(px,py):ctx.lineTo(px,py);}
+  ctx.lineTo(X(b),Y(0));
+  ctx.ellipse(cx,baseY,b*sx,b*sx*0.28,0,0,Math.PI);
+  for(let i=120;i>=0;i--){const x=s.a+(b-s.a)*i/120;ctx.lineTo(X(-x),Y(s.f(x)));}
+  ctx.closePath();
+  ctx.fillStyle="rgba(34,64,107,.10)";ctx.fill();
+
+  // 水平截面椭圆（增强立体感）
+  for(let k=1;k<=3;k++){
+    const y=ymax*k/4, rr=b*sx*(1-y/ymax*0.35);
+    ctx.beginPath();ctx.ellipse(cx,Y(y),rr,rr*0.28,0,0,TAU);
+    ctx.strokeStyle="rgba(34,64,107,.10)";ctx.lineWidth=1;ctx.stroke();
+  }
+
+  // 右轮廓线（曲线 f(x)）
+  ctx.beginPath();
+  for(let i=0;i<=120;i++){const x=s.a+(b-s.a)*i/120;const px=X(x),py=Y(s.f(x));i===0?ctx.moveTo(px,py):ctx.lineTo(px,py);}
+  ctx.strokeStyle="#22406b";ctx.lineWidth=2.4;ctx.lineJoin="round";ctx.stroke();
+  // 左轮廓镜像
+  ctx.beginPath();
+  for(let i=0;i<=120;i++){const x=s.a+(b-s.a)*i/120;const px=X(-x),py=Y(s.f(x));i===0?ctx.moveTo(px,py):ctx.lineTo(px,py);}
+  ctx.strokeStyle="rgba(34,64,107,.5)";ctx.stroke();
+
+  // 旋转轴 y
+  ctx.strokeStyle="#9c4a63";ctx.setLineDash([5,4]);ctx.lineWidth=1.6;
+  ctx.beginPath();ctx.moveTo(cx,MT2);ctx.lineTo(cx,baseY);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle="#9c4a63";ctx.font="12px sans-serif";ctx.fillText("y",cx-18,MT2+12);
+
+  // 当前微元：立体中的圆柱壳（明暗渐变外壁 + 厚度环）
+  const x=state.x, dx=state.dx;
+  const r=x*sx, r2=(x+dx)*sx, topY=Y(s.f(x)), sq=0.28;
+  // 内壁后壁
+  ctx.beginPath();
+  ctx.moveTo(cx-r,topY);ctx.lineTo(cx-r,baseY);
+  ctx.ellipse(cx,baseY,r,r*sq,0,Math.PI,0,true);
+  ctx.lineTo(cx+r,topY);ctx.closePath();
+  ctx.fillStyle="rgba(120,86,28,.07)";ctx.fill();
+  // 外壁侧面：淡色水平明暗渐变
+  const g=ctx.createLinearGradient(cx-r2,0,cx+r2,0);
+  g.addColorStop(0,"rgba(143,106,31,.50)");g.addColorStop(0.42,"rgba(236,200,114,.55)");
+  g.addColorStop(0.58,"rgba(236,200,114,.55)");g.addColorStop(1,"rgba(143,106,31,.50)");
+  ctx.beginPath();
+  ctx.moveTo(cx-r2,topY);ctx.lineTo(cx-r2,baseY);
+  ctx.ellipse(cx,baseY,r2,r2*sq,0,Math.PI,0,true);
+  ctx.lineTo(cx+r2,topY);ctx.closePath();
+  ctx.fillStyle=g;ctx.fill();
+  // 顶环（厚度面）
+  ctx.beginPath();
+  ctx.ellipse(cx,topY,r2,r2*sq,0,Math.PI,TAU,false);
+  ctx.ellipse(cx,topY,r,r*sq,0,TAU,Math.PI,true);
+  ctx.closePath();
+  ctx.fillStyle="rgba(243,220,158,.50)";ctx.fill();
+  // 底环（厚度面）
+  ctx.beginPath();
+  ctx.ellipse(cx,baseY,r2,r2*sq,0,0,Math.PI,false);
+  ctx.ellipse(cx,baseY,r,r*sq,0,Math.PI,0,true);
+  ctx.closePath();
+  ctx.fillStyle="rgba(138,99,30,.28)";ctx.fill();
+  // 外壁描边
+  ctx.strokeStyle="rgba(125,90,22,.8)";ctx.lineWidth=1.6;
+  ctx.beginPath();
+  ctx.moveTo(cx-r2,topY);ctx.lineTo(cx-r2,baseY);
+  ctx.moveTo(cx+r2,topY);ctx.lineTo(cx+r2,baseY);
+  ctx.stroke();
+  ctx.beginPath();ctx.ellipse(cx,topY,r2,r2*sq,0,0,TAU);ctx.stroke();
+  ctx.beginPath();ctx.ellipse(cx,baseY,r2,r2*sq,0,0,TAU);ctx.stroke();
+  // 内层虚线：内筒顶/底椭圆 + 左右母线，看清空心薄壳
+  ctx.strokeStyle="rgba(125,90,22,.85)";ctx.setLineDash([4,3]);ctx.lineWidth=1.3;
+  ctx.beginPath();
+  ctx.moveTo(cx-r,topY);ctx.lineTo(cx-r,baseY);
+  ctx.moveTo(cx+r,topY);ctx.lineTo(cx+r,baseY);
+  ctx.stroke();
+  ctx.beginPath();ctx.ellipse(cx,topY,r,r*sq,0,0,TAU);ctx.stroke();
+  ctx.beginPath();ctx.ellipse(cx,baseY,r,r*sq,0,0,TAU);ctx.stroke();
+  ctx.setLineDash([]);
+  // 半径标注 x
+  ctx.strokeStyle="#9c4a63";ctx.setLineDash([4,3]);ctx.lineWidth=1.3;
+  ctx.beginPath();ctx.moveTo(cx,baseY);ctx.lineTo(cx+r,baseY);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle="#9c4a63";ctx.font="12px sans-serif";
+  ctx.fillText("x",cx+r/2-4,baseY+16);
+}
+
+/* 三维整体图形：绕 x 轴的旋转体（切片法 / 圆环片） */
+function drawMainWasher(ctx,W,H,s){
+  const MT2=20,MB2=34,ML2=30,MR2=30;
+  const cy=H/2+6;
+  const x0=s.a, x1=s.b;
+  const sx=(W-ML2-MR2)/(x1-x0);
+  const ymax=2.0, sy=(H/2-30)/ymax;
+  const X=x=>ML2+(x-x0)*sx, Y=r=>cy-r*sy;
+
+  // 外轮廓填充
+  ctx.beginPath();
+  for(let i=0;i<=120;i++){const x=x0+(x1-x0)*i/120;const px=X(x),py=Y(s.f(x));i===0?ctx.moveTo(px,py):ctx.lineTo(px,py);}
+  for(let i=120;i>=0;i--){const x=x0+(x1-x0)*i/120;ctx.lineTo(X(x),Y(-s.f(x)));}
+  ctx.closePath();
+  ctx.fillStyle="rgba(34,64,107,.10)";ctx.fill();
+
+  // 左右端面椭圆
+  [x0,x1].forEach(x=>{
+    const px=X(x), rr=s.f(x)*sy;
+    ctx.beginPath();ctx.ellipse(px,cy,9,rr,0,0,TAU);
+    ctx.strokeStyle="rgba(34,64,107,.22)";ctx.lineWidth=1;ctx.stroke();
+  });
+
+  // 上外轮廓 f(x)
+  ctx.beginPath();
+  for(let i=0;i<=120;i++){const x=x0+(x1-x0)*i/120;const px=X(x),py=Y(s.f(x));i===0?ctx.moveTo(px,py):ctx.lineTo(px,py);}
+  ctx.strokeStyle="#22406b";ctx.lineWidth=2.4;ctx.lineJoin="round";ctx.stroke();
+  // 下外轮廓 -f(x)
+  ctx.beginPath();
+  for(let i=0;i<=120;i++){const x=x0+(x1-x0)*i/120;const px=X(x),py=Y(-s.f(x));i===0?ctx.moveTo(px,py):ctx.lineTo(px,py);}
+  ctx.strokeStyle="rgba(34,64,107,.5)";ctx.stroke();
+  // 内孔轮廓 g(x)（虚线）
+  ctx.setLineDash([4,3]);ctx.strokeStyle="#3d8a8a";ctx.lineWidth=1.8;
+  ctx.beginPath();
+  for(let i=0;i<=120;i++){const x=x0+(x1-x0)*i/120;const px=X(x),py=Y(s.g(x));i===0?ctx.moveTo(px,py):ctx.lineTo(px,py);}
+  ctx.stroke();
+  ctx.beginPath();
+  for(let i=0;i<=120;i++){const x=x0+(x1-x0)*i/120;const px=X(x),py=Y(-s.g(x));i===0?ctx.moveTo(px,py):ctx.lineTo(px,py);}
+  ctx.stroke();ctx.setLineDash([]);
+
+  // 轴线 x
+  ctx.strokeStyle="#b9c2cf";ctx.lineWidth=1.2;
+  ctx.beginPath();ctx.moveTo(ML2,cy);ctx.lineTo(W-MR2,cy);ctx.stroke();
+  ctx.fillStyle="#8a97a8";ctx.font="12px sans-serif";ctx.fillText("x",W-MR2-14,cy+16);
+
+  // 当前微元：立体中的圆环薄片
+  const x=state.x, dx=state.dx;
+  const px=X(x), px2=X(x+dx), Rout=s.f(x)*sy, Rin=s.g(x)*sy;
+  // 薄片侧面（外）
+  ctx.beginPath();
+  ctx.moveTo(px,Y(s.f(x)));ctx.lineTo(px2,Y(s.f(x)));
+  ctx.ellipse(px2,cy,9,Rout,0,-Math.PI/2,Math.PI/2);
+  ctx.lineTo(px,Y(-s.f(x)));
+  ctx.fillStyle="rgba(200,155,60,.30)";ctx.fill();
+  // 前片圆环
+  ctx.beginPath();ctx.ellipse(px,cy,9,Rout,0,0,TAU);
+  ctx.fillStyle="rgba(200,155,60,.7)";ctx.fill();ctx.strokeStyle="#9c7422";ctx.lineWidth=1.6;ctx.stroke();
+  ctx.beginPath();ctx.ellipse(px,cy,9,Rin,0,0,TAU);
+  ctx.fillStyle="#fff";ctx.fill();ctx.stroke();
+  // 标注 R / r
+  ctx.strokeStyle="#22406b";ctx.lineWidth=1.2;
+  ctx.beginPath();ctx.moveTo(px,cy);ctx.lineTo(px,Y(s.f(x)));ctx.stroke();
+  ctx.fillStyle="#22406b";ctx.font="12px sans-serif";
+  ctx.fillText("R=f(x)",px+12,Y(s.f(x))-4);
+  ctx.strokeStyle="#3d8a8a";
+  ctx.beginPath();ctx.moveTo(px,cy);ctx.lineTo(px,Y(s.g(x)));ctx.stroke();
+  ctx.fillStyle="#3d8a8a";ctx.fillText("r=g(x)",px+12,Y(s.g(x))+16);
+}
+
+/* ---------------- 抽出微元（侧图，轴测示意） ---------------- */
+function drawCell(){
+  const s=scenes[state.scene], cv=cellCv, ctx=cctx;
+  const {W,H}=setupCanvas(cv);
+  ctx.clearRect(0,0,W,H);
+  const x=state.x, dx=state.dx;
+  const cx=W/2, cy=H/2+10;
+  ctx.lineJoin="round";
+  let fv=s.f(x), gv=s.g(x);
+
+  if(state.scene==="seg"){
+    // 细长矩形竖条
+    const bw=Math.max(18, dx*90), bh=fv*78;
+    const bx=cx-bw/2, by=cy-bh/2;
+    ctx.fillStyle="rgba(200,155,60,.7)";ctx.strokeStyle="#9c7422";ctx.lineWidth=2;
+    ctx.beginPath();ctx.rect(bx,by,bw,bh);ctx.fill();ctx.stroke();
+    ctx.strokeStyle="#22406b";ctx.lineWidth=1.4;
+    ctx.beginPath();ctx.moveTo(bx-14,by);ctx.lineTo(bx-14,by+bh);ctx.stroke();
+    ctx.fillStyle="#22406b";ctx.font="12px sans-serif";
+    ctx.fillText("h=f−g", bx-112, by+bh/2+4);
+    ctx.fillStyle="#9c7422";ctx.fillText("dx", bx+bw/2-8, by+bh+22);
+  }
+
+  else if(state.scene==="strip"){
+    // 细长矩形横条
+    const bw=Math.max(40,(fv-gv)*70), bh=Math.max(16,dx*80);
+    const bx=cx-bw/2, by=cy-bh/2;
+    ctx.fillStyle="rgba(200,155,60,.7)";ctx.strokeStyle="#9c7422";ctx.lineWidth=2;
+    ctx.beginPath();ctx.rect(bx,by,bw,bh);ctx.fill();ctx.stroke();
+    ctx.strokeStyle="#22406b";ctx.lineWidth=1.4;
+    ctx.beginPath();ctx.moveTo(bx+bw,by-12);ctx.lineTo(bx+bw,by+bh+12);ctx.stroke();
+    ctx.fillStyle="#22406b";ctx.font="12px sans-serif";
+    ctx.fillText("φ−ψ", bx+bw+8, cy+4);
+    ctx.fillStyle="#9c7422";ctx.fillText("dy", bx+bw/2-8, by-12);
+  }
+
+  else if(state.scene==="shell"){
+    // 圆柱壳：外半径 R=x+dx，内半径 r=x；高 fv —— 带明暗的立体空心圆筒
+    const rIn=x*19, rOut=(x+dx)*19, h=fv*70;
+    const sq=0.32;
+    const topY=cy-h/2, botY=cy+h/2;
+
+    // 内壁后壁（筒内可见后侧，先画）
+    ctx.beginPath();
+    ctx.moveTo(cx-rIn,topY);ctx.lineTo(cx-rIn,botY);
+    ctx.ellipse(cx,botY,rIn,rIn*sq,0,Math.PI,0,true);
+    ctx.lineTo(cx+rIn,topY);ctx.closePath();
+    ctx.fillStyle="rgba(120,86,28,.07)";ctx.fill();
+
+    // 外壁侧面：淡色水平明暗渐变（左暗 → 中亮 → 右暗）
+    const g=ctx.createLinearGradient(cx-rOut,0,cx+rOut,0);
+    g.addColorStop(0,"rgba(143,106,31,.50)");
+    g.addColorStop(0.42,"rgba(236,200,114,.55)");
+    g.addColorStop(0.58,"rgba(236,200,114,.55)");
+    g.addColorStop(1,"rgba(143,106,31,.50)");
+    ctx.beginPath();
+    ctx.moveTo(cx-rOut,topY);ctx.lineTo(cx-rOut,botY);
+    ctx.ellipse(cx,botY,rOut,rOut*sq,0,Math.PI,0,true);
+    ctx.lineTo(cx+rOut,topY);ctx.closePath();
+    ctx.fillStyle=g;ctx.fill();
+
+    // 顶环（厚度面）：外上半弧 + 内上半弧反向
+    ctx.beginPath();
+    ctx.ellipse(cx,topY,rOut,rOut*sq,0,Math.PI,TAU,false);
+    ctx.ellipse(cx,topY,rIn,rIn*sq,0,TAU,Math.PI,true);
+    ctx.closePath();
+    ctx.fillStyle="rgba(243,220,158,.50)";ctx.fill();
+    // 底环（厚度面）
+    ctx.beginPath();
+    ctx.ellipse(cx,botY,rOut,rOut*sq,0,0,Math.PI,false);
+    ctx.ellipse(cx,botY,rIn,rIn*sq,0,Math.PI,0,true);
+    ctx.closePath();
+    ctx.fillStyle="rgba(138,99,30,.28)";ctx.fill();
+
+    // 外壁描边
+    ctx.strokeStyle="rgba(125,90,22,.8)";ctx.lineWidth=2;
+    ctx.beginPath();
+    ctx.moveTo(cx-rOut,topY);ctx.lineTo(cx-rOut,botY);
+    ctx.moveTo(cx+rOut,topY);ctx.lineTo(cx+rOut,botY);
+    ctx.stroke();
+    ctx.beginPath();ctx.ellipse(cx,topY,rOut,rOut*sq,0,0,TAU);ctx.stroke();
+    ctx.beginPath();ctx.ellipse(cx,botY,rOut,rOut*sq,0,0,TAU);ctx.stroke();
+    // 内层虚线：内筒顶/底椭圆 + 左右母线，看清空心薄壳
+    ctx.strokeStyle="rgba(125,90,22,.85)";ctx.setLineDash([4,3]);ctx.lineWidth=1.4;
+    ctx.beginPath();
+    ctx.moveTo(cx-rIn,topY);ctx.lineTo(cx-rIn,botY);
+    ctx.moveTo(cx+rIn,topY);ctx.lineTo(cx+rIn,botY);
+    ctx.stroke();
+    ctx.beginPath();ctx.ellipse(cx,topY,rIn,rIn*sq,0,0,TAU);ctx.stroke();
+    ctx.beginPath();ctx.ellipse(cx,botY,rIn,rIn*sq,0,0,TAU);ctx.stroke();
+    ctx.setLineDash([]);
+
+    // 标注
+    ctx.strokeStyle="#9c4a63";ctx.setLineDash([4,3]);ctx.lineWidth=1.3;
+    ctx.beginPath();ctx.moveTo(cx,botY);ctx.lineTo(cx+rIn,botY);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle="#9c4a63";ctx.font="12px sans-serif";
+    ctx.fillText("r=x", cx+4, botY+16);
+    ctx.fillStyle="#22406b";ctx.fillText("h=f(x)", cx+rOut+8, cy+4);
+    ctx.fillStyle="#9c7422";ctx.fillText("厚 dx", cx-40, topY-12);
+  }
+
+  else if(state.scene==="washer"){
+    // 圆环薄片：外 R=fv，内 r=gv，厚 dx（沿轴向）
+    const Rout=fv*42, Rin=gv*42, thick=Math.max(14, dx*60);
+    const squash=0.34;
+    const cyF=cy-thick/2, cyB=cy+thick/2;
+    ctx.beginPath();ctx.ellipse(cx,cyB,Rout,Rout*squash,0,0,TAU);
+    ctx.fillStyle="rgba(61,138,138,.18)";ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(cx-Rout,cyF);ctx.lineTo(cx-Rout,cyB);
+    ctx.ellipse(cx,cyB,Rout,Rout*squash,0,Math.PI,0);
+    ctx.lineTo(cx+Rout,cyF);
+    ctx.fillStyle="rgba(200,155,60,.35)";ctx.fill();
+    ctx.beginPath();ctx.ellipse(cx,cyF,Rout,Rout*squash,0,0,TAU);
+    ctx.fillStyle="rgba(200,155,60,.75)";ctx.fill();ctx.strokeStyle="#9c7422";ctx.lineWidth=2;ctx.stroke();
+    ctx.beginPath();ctx.ellipse(cx,cyF,Rin,Rin*squash,0,0,TAU);
+    ctx.fillStyle="#fff";ctx.fill();ctx.stroke();
+    ctx.strokeStyle="#22406b";ctx.lineWidth=1.3;
+    ctx.beginPath();ctx.moveTo(cx,cyF);ctx.lineTo(cx+Rout,cyF);ctx.stroke();
+    ctx.fillStyle="#22406b";ctx.font="12px sans-serif";
+    ctx.fillText("R=f(x)", cx+6, cyF-6);
+    ctx.strokeStyle="#3d8a8a";
+    ctx.beginPath();ctx.moveTo(cx,cyF);ctx.lineTo(cx+Rin,cyF);ctx.stroke();
+    ctx.fillStyle="#3d8a8a";ctx.fillText("r=g(x)", cx+6, cyF+16);
+    ctx.fillStyle="#9c7422";ctx.fillText("厚 dx", cx+Rout+10, cy+4);
+  }
+
+  else if(state.scene==="sector"){
+    // 放大的小扇形
+    const rr=Math.min(W,H)*0.30, dth=dx*1.2;
+    const O=[cx, cy+rr*0.25];
+    const t0=-dth/2, t1=dth/2;
+    const p1=[O[0]+rr*Math.cos(t0), O[1]+rr*Math.sin(t0)];
+    const p2=[O[0]+rr*Math.cos(t1), O[1]+rr*Math.sin(t1)];
+    ctx.beginPath();ctx.moveTo(O[0],O[1]);ctx.lineTo(p1[0],p1[1]);
+    ctx.arc(O[0],O[1],rr,t0,t1);ctx.lineTo(p2[0],p2[1]);ctx.closePath();
+    ctx.fillStyle="rgba(200,155,60,.7)";ctx.fill();ctx.strokeStyle="#9c7422";ctx.lineWidth=2;ctx.stroke();
+    // 半径标注
+    ctx.strokeStyle="#9c4a63";ctx.setLineDash([4,3]);
+    ctx.beginPath();ctx.moveTo(O[0],O[1]);ctx.lineTo(p1[0],p1[1]);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle="#9c4a63";ctx.font="12px sans-serif";
+    ctx.fillText("r", (O[0]+p1[0])/2-6, (O[1]+p1[1])/2-6);
+    ctx.fillStyle="#9c7422";ctx.fillText("dθ", p2[0]+6, p2[1]-6);
+  }
+
+  else if(state.scene==="arc"){
+    // 放大的微分三角形
+    const fp=(s.f(x+0.02)-s.f(x-0.02))/0.04;
+    const s1=56, dyPx=fp*s1;
+    const ax=cx-s1/2, ay=cy+Math.abs(dyPx)/2;
+    ctx.strokeStyle="#6b5b95";ctx.lineWidth=2;
+    ctx.beginPath();
+    ctx.moveTo(ax,ay);ctx.lineTo(ax+s1,ay);ctx.lineTo(ax+s1,ay-dyPx);ctx.closePath();ctx.stroke();
+    // 斜边高亮 ds
+    ctx.strokeStyle="#c89b3c";ctx.lineWidth=2.6;
+    ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(ax+s1,ay-dyPx);ctx.stroke();
+    ctx.fillStyle="#6b5b95";ctx.font="12px sans-serif";
+    ctx.fillText("dx", ax+s1/2-6, ay+16);
+    ctx.fillText("dy", ax+s1+6, ay-dyPx/2);
+    ctx.fillStyle="#c89b3c";ctx.fillText("ds", ax-6, ay-dyPx-8);
+  }
+}
+
+/* ---------------- 渲染调度 ---------------- */
+function render(){
+  drawMain();
+  drawCell();
+}
+
+/* ---------------- 控件绑定 ---------------- */
+const xSlider=$("xSlider"), dxSlider=$("dxSlider");
+function syncState(){
+  const s=scenes[state.scene];
+  const k=xSlider.value/1000;
+  state.x=s.a+(s.b-s.a)*k;
+  state.dx=dxSlider.value/100;
+  $("xVal").textContent=s.vn+" = "+state.x.toFixed(2);
+  $("dxVal").textContent=s.dn+" = "+state.dx.toFixed(2);
+}
+xSlider.addEventListener("input",()=>{state.playing=false;$("playBtn").textContent="▶ 播放扫描";syncState();render();});
+dxSlider.addEventListener("input",()=>{syncState();render();});
+
+$("playBtn").addEventListener("click",()=>{
+  state.playing=!state.playing;
+  $("playBtn").textContent=state.playing?"⏸ 暂停":"▶ 播放扫描";
+});
+$("resetBtn").addEventListener("click",()=>{
+  state.playing=false;xSlider.value=500;dxSlider.value=14;
+  $("playBtn").textContent="▶ 播放扫描";syncState();render();
+});
+
+/* 选项卡切换 */
+function switchScene(key){
+  state.scene=key;
+  document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("active",b.dataset.scene===key));
+  const s=scenes[key];
+  $("sceneTitle").textContent=s.title;
+  $("sceneSub").innerHTML=s.sub;
+  $("sceneDesc").innerHTML=s.desc;
+  $("sceneMath").innerHTML=s.math;
+  $("sceneLegend").innerHTML=s.legend.map(([c,t])=>`<span><i style="background:${c}"></i>${t}</span>`).join("");
+  xSlider.value=500;
+  syncState();
+  render();
+  if(window.MathJax&&MathJax.typesetPromise){MathJax.typesetPromise([$("sceneLegend"),$("sceneMath"),$("sceneDesc"),$("sceneSub")]);}
+}
+document.querySelectorAll("#tabs button").forEach(b=>{
+  b.addEventListener("click",()=>switchScene(b.dataset.scene));
+});
+
+/* 动画循环 */
+let last=performance.now();
+function loop(now){
+  const dt=(now-last)/1000;last=now;
+  if(state.playing){
+    const s=scenes[state.scene];
+    state.x+=dt*0.9;
+    if(state.x>s.b)state.x=s.a;
+    xSlider.value=Math.round(1000*(state.x-s.a)/(s.b-s.a));
+    syncState();render();
+  }
+  requestAnimationFrame(loop);
+}
+
+/* 自适应 */
+window.addEventListener("resize",()=>{syncState();render();});
+
+/* 初始化 */
+switchScene("seg");
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
