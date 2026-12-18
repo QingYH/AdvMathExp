@@ -1,0 +1,1083 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>反常积分的审敛法 · 高等数学</title>
+<script>
+window.MathJax = {
+  tex: {
+    inlineMath: [['\\(', '\\)']],
+    displayMath: [['\\[', '\\]'], ['$$', '$$']],
+    tags: 'none'
+  },
+  options: { skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'] },
+  chtml: { scale: 1.12, displayAlign: 'center' },
+  startup: { typeset: true }
+};
+</script>
+<script>
+(function(){
+  var urls = [
+    'https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-mml-chtml.min.js',
+    'https://fastly.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js'
+  ];
+  var i = 0, done = false;
+  function ok(){ return !!(window.MathJax && MathJax.startup && MathJax.startup.promise); }
+  function load(){
+    if(done || ok() || i >= urls.length) return;
+    var s = document.createElement('script');
+    s.src = urls[i++];
+    s.async = true;
+    s.onerror = function(){ load(); };
+    s.onload = function(){ if(ok()) done = true; else setTimeout(load, 1200); };
+    document.head.appendChild(s);
+    setTimeout(function(){ if(!ok() && !done) load(); }, 4500);
+  }
+  load();
+})();
+</script>
+<style>
+:root{
+  --ink:#ffffff; --muted:#c8d6ff;
+  --sky:#9fd8ff; --sky2:#dcefff; --cyan:#7fe8ff; --ice:#e6f4ff;
+  --card:rgba(255,255,255,.085); --line:rgba(255,255,255,.22);
+  --grad:linear-gradient(100deg,#ffffff,#a8dcff 46%,#7fe8ff);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{
+  font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color:var(--ink); overflow:hidden;
+  background:
+    radial-gradient(1200px 820px at 10% -14%, rgba(48,104,255,.50), transparent 62%),
+    radial-gradient(1000px 760px at 90% 112%, rgba(0,24,150,.72), transparent 66%),
+    radial-gradient(780px 560px at 94% 0%, rgba(255,255,255,.16), transparent 68%),
+    linear-gradient(162deg,#00049c 0%,#00048f 46%,#00027c 100%);
+}
+body::after{
+  content:"";position:fixed;inset:0;pointer-events:none;
+  background-image:linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px),
+                   linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px);
+  background-size:46px 46px;mask-image:radial-gradient(ellipse at 50% 45%,#000 28%,transparent 76%);
+}
+#bar{position:fixed;top:0;left:0;height:4px;width:0;z-index:80;
+  background:linear-gradient(90deg,var(--sky),var(--cyan));
+  box-shadow:0 0 16px rgba(95,224,240,.6);transition:width .45s cubic-bezier(.22,.8,.28,1)}
+#stage{position:fixed;inset:0;z-index:1}
+.slide{display:none;width:100%;height:100%;padding:clamp(14px,min(2.6vw,3.43vh),40px) clamp(16px,min(3.4vw,4.49vh),56px) 88px;
+  overflow:hidden;flex-direction:column;justify-content:center}
+.slide.active{display:flex;align-items:center;animation:slideIn .34s ease-out both}
+@keyframes slideIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+.inner{width:100%;max-width:min(1240px,94vw);margin:0 auto;transform-origin:center center}
+.kicker{font-size:clamp(15px,min(1.5vw,1.95vh),20px);letter-spacing:.18em;color:var(--sky);
+  margin-bottom:.7em;font-weight:600}
+h1{font-size:clamp(40px,min(6.8vw,8.98vh),78px);line-height:1.14;margin:.08em 0 .28em;font-weight:800}
+.grad{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font-size:clamp(28px,min(3.6vw,4.75vh),48px);line-height:1.28;margin:0 0 .62em;font-weight:800;
+  display:flex;align-items:baseline;gap:.5em;flex-wrap:wrap}
+h2 .no{font-size:.6em;color:var(--sky2);border:1.5px solid rgba(255,255,255,.5);border-radius:10px;
+  padding:.04em .42em;background:rgba(255,255,255,.12);letter-spacing:.04em}
+h3{font-size:clamp(21px,min(2.25vw,2.95vh),29px);margin:.7em 0 .4em;color:var(--sky2);font-weight:700}
+p,li{font-size:clamp(21px,min(2.28vw,3.05vh),31px);text-wrap:pretty};line-height:1.72;margin:.38em 0;color:#f4f8ff}
+.sub{font-size:clamp(21px,min(2.28vw,3.05vh),31px);color:#d9e5ff;line-height:1.65;margin:.2em 0 1.2em}
+ul,ol{margin:.25em 0 .25em 1.15em;padding:0}
+li{margin:.32em 0}
+li::marker{color:var(--sky)}
+b,strong{color:#fff}
+.hl{color:var(--cyan);font-weight:700}
+.hl2{color:#ff9fb2;font-weight:700}
+.hl3{color:#bcd8ff;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin:1.2em 0 1em}
+.chips span{font-size:clamp(15px,min(1.55vw,2vh),20px);padding:.4em .9em;border-radius:999px;
+  border:1px solid rgba(255,255,255,.4);color:var(--sky2);background:rgba(255,255,255,.12)}
+.hint{font-size:clamp(17px,min(1.7vw,2.3vh),23px);color:rgba(186,204,236,.62);font-weight:400}
+kbd{font-family:inherit;font-size:.92em;padding:.1em .45em;border-radius:6px;
+  border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.14);color:#fff}
+.hint kbd{border-color:rgba(255,255,255,.22);background:rgba(255,255,255,.07);color:rgba(214,228,252,.7)}
+.hint b{font-weight:400;color:inherit}
+.frag{opacity:0;visibility:hidden;transform:translateY(12px);
+  transition:opacity .4s ease,transform .4s cubic-bezier(.22,.8,.28,1),visibility .4s}
+.frag.show{opacity:1;visibility:visible;transform:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;
+  padding:clamp(12px,min(1.7vw,2.24vh),22px) clamp(14px,min(2vw,2.64vh),26px);position:relative;overflow:hidden}
+.card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;
+  background:linear-gradient(180deg,var(--sky),var(--cyan))}
+.card.cyan::before{background:linear-gradient(180deg,var(--cyan),var(--sky))}
+.card.pink::before{background:linear-gradient(180deg,#ffb3c4,#b9a6ff)}
+.card + .card{margin-top:12px}
+.card .t{font-size:clamp(23px,min(2.15vw,2.95vh),31px);letter-spacing:.04em;color:var(--sky);
+  font-weight:700;margin-bottom:.35em}
+.eq{font-size:clamp(22px,min(2.28vw,3.05vh),32px);line-height:1.5;overflow-x:auto;overflow-y:hidden;
+  padding:.08em 0;-webkit-overflow-scrolling:touch}
+.eq mjx-container[display="true"]{margin:.28em 0!important}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:clamp(10px,min(1.6vw,2.11vh),20px)}
+table.tb{width:100%;border-collapse:collapse;font-size:clamp(18px,min(1.82vw,2.5vh),26px);
+  border-radius:14px;overflow:hidden;margin:.4em 0}
+table.tb th,table.tb td{padding:.58em .65em;text-align:left;
+  border-bottom:1px solid rgba(255,255,255,.14);vertical-align:middle}
+table.tb th{background:rgba(255,255,255,.16);color:var(--sky2);font-weight:700;white-space:nowrap}
+table.tb tr:nth-child(even) td{background:rgba(255,255,255,.05)}
+table.tb td:first-child{color:#dbe8ff;white-space:nowrap}
+.scroll-x{overflow-x:auto;-webkit-overflow-scrolling:touch}
+/* 矮视口（笔记本投屏常见 ~700px 高）：压缩留白，尽量不缩放字号 */
+@media (max-height:760px){
+  .slide{padding-top:14px;padding-bottom:72px}
+  h2{margin-bottom:.36em}
+  .card{padding:.42em .8em}
+  .card + .card{margin-top:9px}
+  p,li{margin-top:.28em;margin-bottom:.28em}
+  .eq{margin:.28em 0}
+  .note{margin-top:.35em}
+}
+
+.wrap-eqs{display:flex;flex-wrap:wrap;gap:.55em 1.9em;justify-content:center;align-items:center}
+.tight .card{padding:clamp(10px,min(1.4vw,1.85vh),18px) clamp(12px,min(1.7vw,2.24vh),22px)}
+.tight p{margin:.3em 0}
+.tight .eq mjx-container[display="true"]{margin:.18em 0!important}
+.note{font-size:clamp(20px,min(2vw,2.82vh),28px);text-wrap:pretty;color:#dbe8ff;border-left:2px solid rgba(255,255,255,.55);
+  padding-left:.8em;margin:.5em 0;line-height:1.65}
+/* 交互 */
+.demo{display:grid;grid-template-columns:1.4fr .95fr;gap:clamp(10px,min(1.6vw,2.11vh),20px);align-items:stretch}
+canvas{width:100%;height:clamp(180px,30vh,290px);display:block;border-radius:14px;
+  background:linear-gradient(180deg,rgba(0,8,110,.85),rgba(0,10,130,.55));
+  border:1px solid rgba(255,255,255,.16)}
+.ctrl{display:flex;align-items:center;gap:12px;margin-top:10px}
+.ctrl span.k{font-size:clamp(18px,min(1.75vw,2.4vh),24px);color:var(--muted);white-space:nowrap}
+.ctrl b.val{font-size:clamp(20px,min(2.05vw,2.82vh),27px);color:var(--sky2);font-variant-numeric:tabular-nums;
+  min-width:3.4em;text-align:right}
+input[type=range]{-webkit-appearance:none;appearance:none;flex:1;height:7px;border-radius:6px;
+  background:linear-gradient(90deg,var(--sky),var(--cyan));outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;
+  background:#fff;border:3px solid var(--cyan);box-shadow:0 2px 10px rgba(0,0,0,.45);cursor:pointer}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;
+  border:3px solid var(--cyan);cursor:pointer}
+.readout{font-size:clamp(18px,min(1.82vw,2.5vh),25px);line-height:1.6;color:#e8efff}
+.readout .row{display:flex;justify-content:space-between;gap:10px;
+  padding:.26em 0;border-bottom:1px dashed rgba(255,255,255,.18)}
+.readout .row span:last-child{font-variant-numeric:tabular-nums;color:#fff;font-weight:600}
+.verdict{margin-top:.55em;font-size:clamp(18px,min(1.86vw,2.6vh),26px);line-height:1.55;padding:.55em .75em;
+  border-radius:12px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2)}
+.ok{color:var(--cyan)}.bad{color:#ff9fb2}.warn{color:var(--sky2)}
+/* 小测 */
+.quiz{display:grid;gap:8px;margin:.5em 0;padding:clamp(10px,min(1.4vw,1.85vh),16px) clamp(12px,min(1.7vw,2.24vh),20px);
+  border-radius:14px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18)}
+.quiz .q{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
+.quiz .idx{font-size:clamp(19px,min(1.95vw,2.7vh),25px);color:var(--sky2);font-weight:700}
+.quiz .eq{flex:1;min-width:170px;overflow-x:auto;overflow-y:hidden}
+.quiz .eq mjx-container[display="true"]{margin:.1em 0!important;text-align:left!important}
+.qbtns{display:flex;gap:8px}
+.qbtns button{font-family:inherit;font-size:clamp(18px,min(1.75vw,2.4vh),23px);padding:.35em 1.1em;border-radius:999px;
+  border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.1);color:#f4f8ff;cursor:pointer}
+.qbtns button:hover{background:rgba(255,255,255,.24)}
+.qbtns button.right{background:rgba(95,224,240,.24);border-color:var(--cyan);color:#d8fbff}
+.qbtns button.wrong{background:rgba(255,159,178,.2);border-color:#ff9fb2;color:#ffe0e6}
+.fb{font-size:clamp(18px,min(1.75vw,2.4vh),25px);color:#dce8ff;line-height:1.55;min-height:1em}
+/* 控制条 */
+#hud{position:fixed;left:0;right:0;bottom:0;z-index:70;display:flex;align-items:center;gap:10px;
+  padding:10px clamp(12px,min(2.6vw,3.43vh),36px) calc(10px + env(safe-area-inset-bottom));
+  background:linear-gradient(0deg,rgba(0,4,92,.92),rgba(0,4,92,0));pointer-events:none}
+#hud .brand{font-size:clamp(11px,min(1.2vw,1.58vh),14px);letter-spacing:.14em;color:#8ba4cc;white-space:nowrap}
+#hud .spacer{flex:1}
+.btn{pointer-events:auto;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.12);
+  color:#ffffff;border-radius:12px;min-width:46px;height:46px;padding:0 14px;cursor:pointer;
+  font-size:clamp(15px,min(1.5vw,1.95vh),18px);font-family:inherit;display:inline-flex;align-items:center;
+  justify-content:center;transition:background .15s,border-color .15s;
+  flex:0 0 auto;white-space:nowrap}
+.btn:hover{background:rgba(255,255,255,.28);border-color:rgba(255,255,255,.6)}
+.btn:disabled{opacity:.32;cursor:default}
+.pager{pointer-events:auto;font-size:clamp(15px,min(1.5vw,1.95vh),18px);color:#dce8ff;
+  font-variant-numeric:tabular-nums;padding:6px 10px;white-space:nowrap;cursor:pointer;
+  border-radius:10px;border:1px solid transparent}
+.pager:hover{border-color:rgba(255,255,255,.35);background:rgba(255,255,255,.12)}
+.pager b{color:var(--sky2);font-size:1.08em}
+/* 跳页 */
+.jump{position:fixed;inset:0;z-index:95;display:none;flex-direction:column;
+  background:rgba(0,3,86,.97);padding:clamp(18px,min(4vw,5.28vh),48px);overflow:auto}
+.jump.open{display:flex}
+.jump-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.jump-head span{font-size:clamp(18px,min(2.2vw,2.9vh),28px);font-weight:700;color:var(--sky2)}
+.jump-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.jump-grid button{font-family:inherit;text-align:left;cursor:pointer;color:#f4f8ff;
+  font-size:clamp(14px,min(1.4vw,1.8vh),17px);padding:.7em .85em;border-radius:12px;
+  border:1px solid rgba(255,255,255,.26);background:rgba(255,255,255,.09);transition:.16s;
+  display:flex;flex-direction:column;gap:.2em}
+.jump-grid button b{color:var(--sky);font-size:1.1em}
+.jump-grid button:hover{background:rgba(255,255,255,.26);border-color:var(--cyan)}
+.jump-grid button.cur{border-color:var(--cyan);background:rgba(95,224,240,.18)}
+/* 网页模式 */
+body.web{overflow:auto;height:auto}
+body.web #bar,body.web #hud .brand,body.web #btnPrev,body.web #btnNext,
+body.web #btnAll,body.web .pager{display:none}
+body.web #stage{position:static;inset:auto;padding:0 0 40px}
+body.web .slide{display:flex!important;height:auto;min-height:0;overflow:visible;
+  padding:clamp(30px,min(5vw,6.6vh),64px) clamp(18px,min(5vw,6.6vh),72px);
+  border-bottom:1px solid rgba(255,255,255,.14)}
+body.web .inner{transform:none!important;zoom:1!important}
+body.web .frag{opacity:1!important;visibility:visible!important;transform:none!important}
+
+/* ===== 屏幕比例自适应 ===== */
+/* 超宽屏（21:9、32:9）：放宽版心，避免内容挤在中间一条 */
+@media (min-aspect-ratio: 21/9){
+  .inner{max-width:min(1760px,88vw)}
+  p,li,.sub{font-size:clamp(21px,min(2.4vw,3.4vh),44px)}
+  .eq{font-size:clamp(22px,min(2.4vw,3.4vh),45px)}
+  h2{font-size:clamp(28px,min(3.7vw,5.3vh),64px)}
+  .card .t{font-size:clamp(23px,min(2.3vw,3.3vh),42px)}
+  .note{font-size:clamp(20px,min(2.15vw,3.05vh),38px)}
+  table.tb{font-size:clamp(18px,min(2vw,2.85vh),34px)}
+}
+/* 方形 / 竖屏（平板竖用、手机）：双列改单列，版心收窄，图形加高 */
+@media (max-aspect-ratio: 1/1){
+  .two,.demo{grid-template-columns:1fr}
+  .inner{max-width:min(780px,92vw)}
+  .slide{padding-left:clamp(16px,4.2vw,44px);padding-right:clamp(16px,4.2vw,44px)}
+  canvas{height:clamp(170px,23vh,250px)}
+  p,li,.sub{font-size:clamp(21px,min(3.05vw,2.55vh),34px)}
+  .eq{font-size:clamp(22px,min(3.05vw,2.55vh),35px)}
+  h2{font-size:clamp(28px,min(4.5vw,3.8vh),50px)}
+  .card .t{font-size:clamp(23px,min(2.95vw,2.5vh),33px)}
+  .note{font-size:clamp(20px,min(2.8vw,2.35vh),30px)}
+  table.tb{font-size:clamp(18px,min(2.55vw,2.15vh),27px)}
+}
+/* 极扁屏（如 21:9 投影被压扁、超宽截图）：压缩上下留白 */
+@media (max-aspect-ratio: 32/9) and (max-height:680px){
+  .slide{padding-top:10px;padding-bottom:70px}
+}
+
+@media (max-width:820px){
+  .two{grid-template-columns:1fr}
+  .demo{grid-template-columns:1fr}
+  canvas{height:clamp(160px,26vh,230px)}
+  #hud .brand{display:none}
+  .slide{padding-bottom:82px}
+}
+@media (max-width:560px){
+  #hud{gap:6px}
+  .btn{min-width:38px;height:40px;padding:0 8px;font-size:13px;border-radius:10px}
+  .pager{padding:6px 4px;font-size:13px}
+}
+@media (max-width:680px){
+  .eq mjx-container[display="true"]{font-size:90%!important}
+  .chips span{font-size:14px}
+  p,li{font-size:clamp(20px,min(5.35vw,5.85vh),25px)}
+  .eq{font-size:clamp(20px,min(5.35vw,5.85vh),25px)}
+  .note{font-size:clamp(19px,min(4.95vw,5.4vh),24px)}
+  .hint{font-size:16px;opacity:.62}
+  .tight .card{padding:.38em .62em}
+  .tight p{margin:.22em 0}
+  .card .t{font-size:clamp(20px,min(5.15vw,5.6vh),24px)}
+  table.tb{font-size:clamp(16px,min(4.5vw,4.9vh),22px)}
+  .readout,.verdict{font-size:clamp(16px,min(4.5vw,4.9vh),22px)}
+  .fb{font-size:16px}
+  .qbtns button{font-size:16px}
+  table.tb.stack tr:first-child{display:none}
+  table.tb.stack tr{display:block;padding:.3em 0 .45em;border-bottom:1px solid rgba(255,255,255,.16)}
+  table.tb.stack tr:nth-child(even) td{background:none}
+  table.tb.stack td{display:block;border:0;padding:.1em .2em;white-space:normal!important}
+  table.tb.stack td::before{content:attr(data-l) "：";color:var(--sky);font-weight:700;margin-right:.3em}
+  table.tb.stack td:first-child{color:var(--sky2);font-weight:700}
+  table.tb.stack td:first-child::before{content:""}
+
+  h2{font-size:clamp(24px,min(6.4vw,7.2vh),33px)}
+}
+</style>
+</head>
+<body>
+<div id="bar"></div>
+<div id="stage">
+
+<!-- 1 封面 -->
+<section class="slide active" data-title="封面">
+  <div class="inner">
+    <div class="kicker">高等数学 · 同济大学 第八版 · 第五章 第五节</div>
+    <h1>反常积分的<span class="grad">审敛法</span></h1>
+    <p class="sub">不必求出原函数，也能判断无穷限积分与瑕积分是否收敛</p>
+    <div class="chips">
+      <span>p-积分</span><span>比较审敛法</span><span>极限审敛法</span>
+      <span>绝对收敛</span><span>Γ 函数</span>
+    </div>
+    <p class="hint">按 <kbd>→</kbd> / <kbd>空格</kbd> / 点击屏幕 <b>逐行显示</b>；<kbd>←</kbd> 回退；点页码可跳页</p>
+  </div>
+</section>
+
+<!-- 2 引入 -->
+<section class="slide" data-title="为什么需要审敛法">
+  <div class="inner">
+    <h2><span class="no">01</span>为什么还要"审敛法"</h2>
+    <div class="frag card">
+      <div class="t">定义法：先求原函数，再取极限</div>
+      <div class="eq">\[ \int_a^{+\infty} f(x)\,\mathrm{d}x=\lim_{b\to+\infty}\int_a^{b}f(x)\,\mathrm{d}x \]</div>
+      <p class="note">反常积分靠"极限"定义，判断敛散的第一步往往是——<b>能不能求出原函数</b>。</p>
+    </div>
+    <div class="frag card cyan">
+      <div class="t">可惜很多被积函数没有初等原函数</div>
+      <div class="eq"><div class="wrap-eqs">
+        <span>\(\displaystyle\int_1^{+\infty}e^{-x^{2}}\mathrm{d}x\)</span>
+        <span>\(\displaystyle\int_1^{+\infty}\frac{\sin x}{x}\,\mathrm{d}x\)</span>
+        <span>\(\displaystyle\int_0^{1}\frac{\mathrm{d}x}{\sqrt{1-x^{4}}}\)</span>
+      </div></div>
+    </div>
+    <div class="frag card">
+      <div class="t">思路：与已知敛散性的标准积分比"阶"</div>
+      <p>只判断<span class="hl">收敛</span>或<span class="hl2">发散</span>，就足够支撑后续问题。</p>
+    </div>
+  </div>
+</section>
+
+<!-- 3 p-积分 -->
+<section class="slide" data-title="两把标尺：p-积分">
+  <div class="inner">
+    <h2><span class="no">02</span>两把"标尺"：p-积分</h2>
+    <div class="two">
+      <div class="frag card">
+        <div class="t">无穷限 p-积分</div>
+        <div class="eq">\[ \int_1^{+\infty}\frac{\mathrm{d}x}{x^{p}}=
+        \begin{cases}\dfrac{1}{p-1}, & p>1\\[2mm] +\infty, & p\le 1\end{cases} \]</div>
+      </div>
+      <div class="frag card cyan">
+        <div class="t">瑕积分（瑕点 \(x=0\)）</div>
+        <div class="eq">\[ \int_0^{1}\frac{\mathrm{d}x}{x^{q}}=
+        \begin{cases}\dfrac{1}{1-q}, & q&lt;1\\[2mm] +\infty, & q\ge 1\end{cases} \]</div>
+      </div>
+    </div>
+    <div class="frag" style="margin-top:2px">
+      <div class="eq">\[ \int_1^{b}x^{-p}\mathrm{d}x=\frac{b^{1-p}-1}{1-p}
+      \xrightarrow[b\to+\infty]{}\frac{1}{p-1}\quad(p>1) \]</div>
+      <div class="eq">\[ \int_1^{b}\frac{\mathrm{d}x}{x}=\ln b\longrightarrow+\infty \]</div>
+    </div>
+    <p class="frag note"><b>口诀：</b>远处幂次取<span class="hl">大</span>（\(p>1\)），近瑕点幂次取<span class="hl3">小</span>（\(q&lt;1\)）。</p>
+  </div>
+</section>
+
+<!-- 4 定理1 -->
+<section class="slide" data-title="无穷限：比较审敛法">
+  <div class="inner">
+    <h2><span class="no">03</span>无穷限：比较审敛法</h2>
+    <div class="frag card">
+      <div class="t">定理 1</div>
+      <p>设 \(f(x)\) 在 \([a,+\infty)\) 上连续，\(f(x)\ge 0\)。</p>
+      <p>（1）若存在 \(M>0\) 及 \(p>1\)，使 \(f(x)\le \dfrac{M}{x^{p}}\)，则 \(\displaystyle\int_a^{+\infty}f(x)\mathrm{d}x\) <span class="hl">收敛</span>；</p>
+      <p>（2）若存在 \(N>0\)，使 \(f(x)\ge \dfrac{N}{x}\)，则 \(\displaystyle\int_a^{+\infty}f(x)\mathrm{d}x\) <span class="hl2">发散</span>。</p>
+    </div>
+    <div class="frag card cyan">
+      <div class="t">要点</div>
+      <p>被积函数必须<span class="hl">非负</span>；不等式只需在 \(x\) 充分大后成立。</p>
+      <p>本质：<b>大函数收敛 ⇒ 小函数收敛；小函数发散 ⇒ 大函数发散</b>。</p>
+    </div>
+  </div>
+</section>
+
+<!-- 5 定理2 -->
+<section class="slide" data-title="无穷限：极限审敛法">
+  <div class="inner">
+    <h2><span class="no">04</span>无穷限：极限审敛法</h2>
+    <div class="frag card">
+      <div class="t">定理 2</div>
+      <p>（1）若存在 \(p>1\)，使 \(\displaystyle\lim_{x\to+\infty}x^{p}f(x)=c\ (0\le c&lt;+\infty)\)，则 \(\displaystyle\int_{a}^{+\infty}\!f(x)\,\mathrm{d}x\) <span class="hl">收敛</span>；</p>
+      <p>（2）若 \(\displaystyle\lim_{x\to+\infty}x f(x)=d>0\ (\text{或}+\infty)\)，则 \(\displaystyle\int_{a}^{+\infty}\!f(x)\,\mathrm{d}x\) <span class="hl2">发散</span>。</p>
+    </div>
+    <div class="frag card cyan">
+      <div class="t">理解与用法</div>
+      <p>\(x^{p}f(x)\) 有有限极限 ⟺ \(f(x)=O\!\left(\dfrac{1}{x^{p}}\right)\)，只比较"阶"。</p>
+      <p>操作：估阶 \(f(x)\sim \dfrac{C}{x^{\alpha}}\)，取 \(p\in(1,\alpha)\) 算极限即可。</p>
+    </div>
+  </div>
+</section>
+
+<!-- 6 例1 -->
+<section class="slide" data-title="例1">
+  <div class="inner">
+    <h2><span class="no">05</span>例 1</h2>
+    <div class="frag card">
+      <div class="t">判定敛散性</div>
+      <div class="eq">\[ \int_1^{+\infty}\frac{\mathrm{d}x}{x^{2}\sqrt{1+x^{2}}} \]</div>
+    </div>
+    <div class="frag card cyan">
+      <div class="t">解</div>
+      <p>当 \(x\ge 1\) 时 \(\sqrt{1+x^{2}}\ge x\)，故 \(x^{2}\sqrt{1+x^{2}}\ge x^{3}\)，于是</p>
+      <div class="eq">\[ 0<\frac{1}{x^{2}\sqrt{1+x^{2}}}\le \frac{1}{x^{3}},\qquad p=3>1 \]</div>
+      <p>由定理 1，原积分<span class="hl">收敛</span>。</p>
+    </div>
+    <p class="frag note">它的阶是 \(\dfrac{1}{x^{3}}\)，比 \(\dfrac{1}{x^{2}}\) 还高一阶，收敛得非常"稳"。</p>
+  </div>
+</section>
+
+<!-- 7 例2 -->
+<section class="slide" data-title="例2">
+  <div class="inner">
+    <h2><span class="no">06</span>例 2</h2>
+    <div class="frag card">
+      <div class="t">判定敛散性</div>
+      <div class="eq">\[ \int_1^{+\infty}\frac{x}{1+x^{2}}\,\mathrm{d}x \]</div>
+    </div>
+    <div class="frag card pink">
+      <div class="t">解</div>
+      <p>由于</p>
+      <div class="eq">\[ x f(x)=\frac{x^{2}}{1+x^{2}}\longrightarrow 1>0\quad (x\to+\infty) \]</div>
+      <p>由定理 2（2），原积分<span class="hl2">发散</span>。</p>
+    </div>
+    <p class="frag note">它与 \(\dfrac{1}{x}\) 同阶，而 \(p=1\) 恰在临界线上，属于"最慢的发散"。</p>
+  </div>
+</section>
+
+<!-- 8 定理3 -->
+<section class="slide" data-title="瑕积分：比较审敛法">
+  <div class="inner">
+    <h2><span class="no">07</span>瑕积分：比较审敛法</h2>
+    <div class="frag card cyan">
+      <div class="t">定理 3</div>
+      <p>设 \(f(x)\) 在 \((a,b]\) 上连续，\(f(x)\ge 0\)，\(x=a\) 为<span class="hl3">瑕点</span>。</p>
+      <p>（1）若存在 \(M>0\) 及 \(q&lt;1\)，使 \(f(x)\le \dfrac{M}{(x-a)^{q}}\)，则 \(\displaystyle\int_a^{b}f(x)\mathrm{d}x\) <span class="hl">收敛</span>；</p>
+      <p>（2）若存在 \(N>0\)，使 \(f(x)\ge \dfrac{N}{x-a}\)，则 \(\displaystyle\int_a^{b}f(x)\mathrm{d}x\) <span class="hl2">发散</span>。</p>
+    </div>
+    <p class="frag note">与定理 1 逐条对偶：标尺换成 \(\dfrac{1}{(x-a)^{q}}\)，收敛条件由 \(p>1\) 变成 \(q&lt;1\)。</p>
+  </div>
+</section>
+
+<!-- 9 定理4 -->
+<section class="slide" data-title="瑕积分：极限审敛法">
+  <div class="inner">
+    <h2><span class="no">08</span>瑕积分：极限审敛法</h2>
+    <div class="frag card cyan">
+      <div class="t">定理 4</div>
+      <p>（1）若存在 \(0&lt;q&lt;1\)，使 \(\displaystyle\lim_{x\to a^{+}}(x-a)^{q}f(x)=c\ (0\le c&lt;+\infty)\)，则 \(\displaystyle\int_{a}^{b}\!f(x)\,\mathrm{d}x\) <span class="hl">收敛</span>；</p>
+      <p>（2）若 \(\displaystyle\lim_{x\to a^{+}}(x-a)f(x)=d>0\ (\text{或}+\infty)\)，则 \(\displaystyle\int_{a}^{b}\!f(x)\,\mathrm{d}x\) <span class="hl2">发散</span>。</p>
+    </div>
+    <div class="frag scroll-x">
+      <table class="tb">
+        <tr><th>对照项</th><th>无穷限</th><th>瑕积分（瑕点 \(a\)）</th></tr>
+        <tr><td>标尺</td><td>\(1/x^{p}\)</td><td>\(1/(x-a)^{q}\)</td></tr>
+        <tr><td>收敛</td><td>\(p>1\)</td><td>\(q&lt;1\)</td></tr>
+        <tr><td>极限形式</td><td>\(\lim x^{p}f\) 有限</td><td>\(\lim (x-a)^{q}f\) 有限</td></tr>
+      </table>
+    </div>
+    <p class="frag note">令 \(t=\dfrac{1}{x-a}\)，两种反常积分可互相转化，所以两套定理"长得像"。</p>
+  </div>
+</section>
+
+<!-- 10 绝对收敛 -->
+<section class="slide" data-title="绝对收敛">
+  <div class="inner">
+    <h2><span class="no">09</span>绝对收敛</h2>
+    <div class="frag card">
+      <div class="t">定理 5</div>
+      <p>若 \(\displaystyle\int_a^{b}\left|f(x)\right|\mathrm{d}x\) 收敛，则 \(\displaystyle\int_a^{b}f(x)\,\mathrm{d}x\) 也收敛，且
+      \(\left|\displaystyle\int_a^{b}f\right|\le \displaystyle\int_a^{b}\left|f\right|\)。</p>
+      <p>此时称 \(\int_a^b f\) <span class="hl">绝对收敛</span>。</p>
+    </div>
+    <div class="frag card cyan">
+      <div class="t">例</div>
+      <p>\(\displaystyle\int_1^{+\infty}\frac{\sin x}{x^{2}}\mathrm{d}x\)：因
+      \(\left|\dfrac{\sin x}{x^{2}}\right|\le\dfrac{1}{x^{2}}\) 而后者收敛，故原积分<span class="hl">绝对收敛</span>。</p>
+    </div>
+    <p class="frag note">反之不成立：收敛但不绝对收敛称为<span class="hl2">条件收敛</span>，如 \(\displaystyle\int_1^{+\infty}\frac{\sin x}{x}\mathrm{d}x\)。</p>
+  </div>
+</section>
+
+<!-- 11 演示A -->
+<section class="slide" data-title="演示：拖 p 看敛散">
+  <div class="inner">
+    <h2><span class="no">10</span>动手看：拖动 \(p\) 观察敛散</h2>
+    <p class="frag" style="margin-top:-.3em;color:#dce8ff">
+      \(\textstyle\int_1^{+\infty}\frac{\mathrm{d}x}{x^{p}}\)：浅蓝区域为 \(\int_1^{10}\)，曲线为 \(y=x^{-p}\)
+    </p>
+    <div class="frag demo">
+      <div>
+        <canvas id="cvA"></canvas>
+        <div class="ctrl">
+          <span class="k">p</span>
+          <input id="pA" type="range" min="0.2" max="3" step="0.05" value="2">
+          <b class="val" id="vA">2.00</b>
+        </div>
+      </div>
+      <div class="readout">
+        <div class="row"><span>\(\int_1^{10}\)</span><span id="a10">—</span></div>
+        <div class="row"><span>\(\int_1^{100}\)</span><span id="a100">—</span></div>
+        <div class="row"><span>\(\int_1^{1000}\)</span><span id="a1000">—</span></div>
+        <div class="verdict" id="vdA">—</div>
+      </div>
+    </div>
+    <p class="frag hint">拖动滑块：只要 \(p>1\)，面积一定有上界 \(1/(p-1)\)。</p>
+  </div>
+</section>
+
+<!-- 12 演示B -->
+<section class="slide" data-title="演示：瑕点附近">
+  <div class="inner">
+    <h2><span class="no">11</span>动手看：瑕点附近的爆炸</h2>
+    <p class="frag" style="margin-top:-.3em;color:#dce8ff">
+      \(\textstyle\int_0^{1}\frac{\mathrm{d}x}{x^{q}}\)：\(x=0\) 为瑕点，阴影为 \(\int_{\varepsilon}^{1}\)（\(\varepsilon\) 很小）
+    </p>
+    <div class="frag demo">
+      <div>
+        <canvas id="cvB"></canvas>
+        <div class="ctrl">
+          <span class="k">q</span>
+          <input id="pB" type="range" min="0.2" max="2.5" step="0.05" value="0.5">
+          <b class="val" id="vB">0.50</b>
+        </div>
+      </div>
+      <div class="readout">
+        <div class="row"><span>\(\int_{0.1}^{1}\)</span><span id="b1">—</span></div>
+        <div class="row"><span>\(\int_{0.01}^{1}\)</span><span id="b2">—</span></div>
+        <div class="row"><span>\(\int_{0.001}^{1}\)</span><span id="b3">—</span></div>
+        <div class="verdict" id="vdB">—</div>
+      </div>
+    </div>
+    <p class="frag hint">注意对比：这里 \(q\) 必须<span class="hl">小于</span> 1 才收敛，与无穷限情形正好"反向"。</p>
+  </div>
+</section>
+
+<!-- 13 流程 -->
+<section class="slide" data-title="判定流程">
+  <div class="inner">
+    <h2><span class="no">12</span>判定流程（四步法）</h2>
+    <ol>
+      <li class="frag"><b>找"坏点"</b>：无穷限、瑕点（分母为零 / 对数发散 / 无界端点）。</li>
+      <li class="frag"><b>拆分</b>：\(\int_0^{+\infty}=\int_0^{1}+\int_1^{+\infty}\)，每个积分只含一个坏点；<span class="hl">全部收敛才收敛</span>。</li>
+      <li class="frag"><b>估阶</b>：在坏点附近求等价无穷小 / 无穷大，\(f\sim \dfrac{C}{(x-a)^{q}}\) 或 \(f\sim\dfrac{C}{x^{p}}\)。</li>
+      <li class="frag"><b>套定理</b>：无穷限看 \(p>1\)？瑕点看 \(q&lt;1\)？变号则先试绝对值。</li>
+    </ol>
+    <div class="frag note">两个陷阱：\(\displaystyle\int_2^{+\infty}\frac{\mathrm{d}x}{x\ln x}\) 发散（同阶于 \(1/x\)）；
+    \(\displaystyle\int_0^{1}\frac{\mathrm{d}x}{\sqrt{x(1-x)}}\) 收敛（两端 \(q=1/2\)）。</div>
+  </div>
+</section>
+
+<!-- 14 小测 -->
+<section class="slide" data-title="随堂小测">
+  <div class="inner">
+    <h2><span class="no">13</span>随堂小测</h2>
+    <div class="quiz frag" data-ans="conv" data-fb="p = 1.2 &gt; 1，由无穷限 p-积分的结论知收敛。">
+      <div class="q">
+        <span class="idx">①</span>
+        <span class="eq">\[ \int_1^{+\infty}\frac{\mathrm{d}x}{x^{1.2}} \]</span>
+        <span class="qbtns"><button data-a="conv">收敛</button><button data-a="div">发散</button></span>
+      </div>
+      <div class="fb"></div>
+    </div>
+    <div class="quiz frag" data-ans="div" data-fb="lim x·x/(1+x²) = 1 &gt; 0，由极限审敛法（2）知发散。">
+      <div class="q">
+        <span class="idx">②</span>
+        <span class="eq">\[ \int_1^{+\infty}\frac{x}{1+x^{2}}\,\mathrm{d}x \]</span>
+        <span class="qbtns"><button data-a="conv">收敛</button><button data-a="div">发散</button></span>
+      </div>
+      <div class="fb"></div>
+    </div>
+    <div class="quiz frag" data-ans="conv" data-fb="瑕点 x = 1，1/√(1-x²) ~ 1/√(2(1-x))，q = 1/2 &lt; 1，收敛（值为 π/2）。">
+      <div class="q">
+        <span class="idx">③</span>
+        <span class="eq">\[ \int_0^{1}\frac{\mathrm{d}x}{\sqrt{1-x^{2}}} \]</span>
+        <span class="qbtns"><button data-a="conv">收敛</button><button data-a="div">发散</button></span>
+      </div>
+      <div class="fb"></div>
+    </div>
+    <p class="frag hint">点按钮看判定依据。</p>
+  </div>
+</section>
+
+<!-- 15 Γ定义 -->
+<section class="slide" data-title="Γ 函数：定义与收敛">
+  <div class="inner">
+    <h2><span class="no">14</span>Γ 函数：由一个反常积分定义</h2>
+    <div class="frag card">
+      <div class="t">定义</div>
+      <div class="eq">\[ \Gamma(s)=\int_0^{+\infty}x^{s-1}e^{-x}\,\mathrm{d}x\qquad (s>0) \]</div>
+      <p>它是本节审敛法最著名的"产物"：\(x\to 0^{+}\) 时被积函数像 \(x^{s-1}\)（\(q=1-s&lt;1\)），
+      \(x\to+\infty\) 时被 \(e^{-x}\) 压住，故<b>对一切 \(s>0\) 收敛</b>。</p>
+    </div>
+    <div class="frag card cyan">
+      <div class="t">两个基本值（直接积分可得）</div>
+      <div class="eq">\[ \Gamma(1)=\int_0^{+\infty}e^{-x}\mathrm{d}x=1,\qquad
+      \Gamma\!\left(\tfrac12\right)=\int_0^{+\infty}\frac{e^{-x}}{\sqrt{x}}\mathrm{d}x=\sqrt{\pi} \]</div>
+    </div>
+  </div>
+</section>
+
+<!-- 16 Γ性质 -->
+<section class="slide" data-title="Γ 函数：四条性质">
+  <div class="inner">
+    <h2><span class="no">15</span>Γ 函数的四条性质</h2>
+    <div class="two">
+      <div class="frag card">
+        <div class="t">① 递推（分部积分一次）</div>
+        <div class="eq">\[ \Gamma(s+1)=s\,\Gamma(s)\;\Longrightarrow\;\Gamma(n+1)=n! \]</div>
+      </div>
+      <div class="frag card cyan">
+        <div class="t">② 反射公式</div>
+        <div class="eq">\[ \Gamma(s)\Gamma(1-s)=\frac{\pi}{\sin \pi s}\quad (0&lt;s&lt;1) \]</div>
+      </div>
+      <div class="frag card">
+        <div class="t">③ 倍元公式</div>
+        <div class="eq">\[ \Gamma(s)\Gamma\!\left(s+\tfrac12\right)=2^{1-2s}\sqrt{\pi}\,\Gamma(2s) \]</div>
+      </div>
+      <div class="frag card pink">
+        <div class="t">④ 光滑性与对数凸</div>
+        <p>\(\Gamma\) 在 \(s>0\) 上任意阶可导，且 \(\ln\Gamma\) 为凸函数。</p>
+      </div>
+    </div>
+    <p class="frag note"><b>唯一性</b>（Bohr–Mollerup）：\(\Gamma(1)=1\) ＋ 递推 ＋ 对数凸，三条合起来就把 Γ 函数彻底钉住。</p>
+  </div>
+</section>
+
+<!-- 17 Γ作用一 -->
+<section class="slide" data-title="Γ 的作用：积分变查表">
+  <div class="inner">
+    <h2><span class="no">16</span>Γ 的作用：把反常积分变查表</h2>
+    <div class="frag card">
+      <div class="t">通用公式（令 \(t=\beta x\) 即得）</div>
+      <div class="eq">\[ \int_0^{+\infty}x^{\alpha-1}e^{-\beta x}\,\mathrm{d}x=\frac{\Gamma(\alpha)}{\beta^{\alpha}}
+      \qquad(\alpha>0,\ \beta>0) \]</div>
+    </div>
+    <div class="frag card cyan">
+      <div class="t">三个"秒算"的案例</div>
+      <div class="eq">\[ \int_0^{+\infty}x^{3}e^{-x}\mathrm{d}x=\Gamma(4)=3!=6,\qquad
+      \int_0^{+\infty}e^{-x^{2}}\mathrm{d}x=\tfrac12\Gamma\!\left(\tfrac12\right)=\frac{\sqrt{\pi}}{2} \]</div>
+      <div class="eq">\[ \int_0^{+\infty}x^{2}e^{-x^{2}}\mathrm{d}x=\tfrac12\Gamma\!\left(\tfrac32\right)
+      =\tfrac12\cdot\tfrac12\sqrt{\pi}=\frac{\sqrt{\pi}}{4} \]</div>
+    </div>
+    <p class="frag note">这三个积分用原函数都"算不出来"或要分部积分多次，用 Γ 只需<b>对号入座</b>。</p>
+  </div>
+</section>
+
+<!-- 18 Γ作用二 -->
+<section class="slide tight" data-title="Γ 的作用：概率与几何">
+  <div class="inner">
+    <h2><span class="no">17</span>Γ 的作用：概率与几何</h2>
+    <div class="frag card">
+      <div class="t">概率：密度的归一化常数</div>
+      <p>正态密度中的系数 \(\sqrt{2\pi}\) 出自：</p>
+      <div class="eq">\[ \int_{-\infty}^{+\infty}e^{-x^{2}/2}\,\mathrm{d}x=\sqrt{2}\cdot\frac{\sqrt{\pi}}{2}=\sqrt{2\pi} \]</div>
+      <p>Γ 分布（含指数、卡方）的密度 \(\tfrac{\beta^{\alpha}}{\Gamma(\alpha)}x^{\alpha-1}e^{-\beta x}\) 积分恰为 1。</p>
+    </div>
+    <div class="frag card cyan">
+      <div class="t">几何：\(n\) 维球的体积</div>
+      <div class="eq">\[ V_n(R)=\frac{\pi^{n/2}}{\Gamma\!\left(\frac{n}{2}+1\right)}R^{n} \]</div>
+      <div class="eq">\[ V_2(R)=\pi R^{2},\qquad V_3(R)=\frac{4}{3}\pi R^{3} \]</div>
+      <p>把 \(n=2,3\) 代回即可验证：Γ 函数把"维数"变成了连续参数。</p>
+    </div>
+  </div>
+</section>
+
+<!-- 19 小结 -->
+<section class="slide tight" data-title="小结">
+  <div class="inner">
+    <h2><span class="no">18</span>小结</h2>
+    <div class="frag card">
+      <div class="t">三句话</div>
+      <ul>
+        <li>判敛不靠算积分，靠<b>比阶</b>：与 \(\dfrac{1}{x^{p}}\)、\(\dfrac{1}{(x-a)^{q}}\) 比。</li>
+        <li>无穷限：\(p>1\) 收敛；瑕点：\(q&lt;1\) 收敛；\(=1\) 都是分界线。</li>
+        <li>变号先取绝对值；多坏点先拆分，<b>全收敛才收敛</b>。</li>
+      </ul>
+    </div>
+    <div class="frag scroll-x" style="margin-top:10px">
+      <table class="tb stack">
+        <tr><th>类型</th><th>比较审敛法</th><th>极限审敛法</th></tr>
+        <tr>
+          <td data-l="类型">无穷限 \(\int_a^{+\infty}\)</td>
+          <td data-l="比较">\(f\le M/x^{p},\ p>1\)</td>
+          <td data-l="极限">\(\lim x^{p}f=c\)，\(p>1\)</td>
+        </tr>
+        <tr>
+          <td data-l="类型">瑕积分（瑕点 \(a\)）</td>
+          <td data-l="比较">\(f\le M/(x-a)^{q},\ q&lt;1\)</td>
+          <td data-l="极限">\(\lim (x-a)^{q}f=c\)，\(q&lt;1\)</td>
+        </tr>
+      </table>
+    </div>
+    <p class="frag note">练习建议：把本节习题中的积分先"估阶"再套定理，养成不看原函数的习惯。</p>
+  </div>
+</section>
+
+<!-- 20 小结：Γ 函数 -->
+<section class="slide tight" data-title="小结：Γ 函数">
+  <div class="inner">
+    <h2><span class="no">19</span>小结：Γ 函数</h2>
+    <div class="frag card">
+      <div class="t">定义：阶乘的连续化</div>
+      <div class="eq">\[ \Gamma(s)=\int_0^{+\infty}x^{s-1}e^{-x}\,\mathrm{d}x\quad(s>0) \]</div>
+      <p>收敛，且 \(\Gamma(n+1)=n!\)、\(\Gamma(\tfrac12)=\sqrt{\pi}\)。</p>
+    </div>
+    <div class="frag card cyan">
+      <div class="t">四条性质</div>
+      <p>递推 \(\Gamma(s+1)=s\Gamma(s)\)；反射 \(\Gamma(s)\Gamma(1-s)=\dfrac{\pi}{\sin\pi s}\)</p>
+      <p>倍元 \(\Gamma(s)\Gamma(s+\tfrac12)=2^{1-2s}\sqrt{\pi}\,\Gamma(2s)\)；\(\ln\Gamma\) 为凸。</p>
+    </div>
+    <div class="frag two">
+      <div class="card"><div class="t">作用一：积分查表</div>
+        <p>高斯型积分 \(\int_0^{+\infty}x^{s-1}e^{-x}\mathrm{d}x\) 直接读成 \(\Gamma\) 值。</p></div>
+      <div class="card cyan"><div class="t">作用二：概率与几何</div>
+        <p>正态系数 \(\sqrt{2\pi}\)、\(\Gamma\) 分布归一化、\(n\) 维球体积。</p></div>
+    </div>
+  </div>
+</section>
+
+</div>
+
+<div id="hud">
+  <span class="brand">反常积分的审敛法</span>
+  <button class="btn" id="btnAll" title="显示本页全部内容">全显</button>
+  <span class="spacer"></span>
+  <span class="pager" id="pager" title="点击跳页"><b id="cur">1</b> / <span id="tot">18</span></span>
+  <button class="btn" id="btnPrev" title="上一页">‹</button>
+  <button class="btn" id="btnNext" title="下一页">›</button>
+  <button class="btn" id="btnMode" title="切换网页模式">网页</button>
+  <button class="btn" id="btnFs" title="全屏">⛶</button>
+</div>
+
+<div class="jump" id="jump">
+  <div class="jump-head">
+    <span>跳转到指定页</span>
+    <button class="btn" id="jumpClose">✕</button>
+  </div>
+  <div class="jump-grid" id="jumpGrid"></div>
+</div>
+
+<script>
+(function(){
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var total = slides.length, idx = 0;
+  var bar = document.getElementById('bar');
+  var curEl = document.getElementById('cur');
+  var body = document.body;
+  document.getElementById('tot').textContent = total;
+
+  function isWeb(){ return body.classList.contains('web'); }
+
+  function fitSlide(s){
+    var inner = s.querySelector('.inner');
+    if(!inner) return;
+    inner.style.transform = '';
+    inner.style.zoom = '';
+    if(isWeb()) return;
+    var cs = getComputedStyle(s);
+    var avail = s.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    if(avail <= 0) return;
+    var need = inner.scrollHeight;
+    if(!need) return;
+    if(need > avail + 1){
+      var k = Math.max(0.5, avail / need);
+      if('zoom' in inner.style){ inner.style.zoom = k.toFixed(3); }
+      else { inner.style.transform = 'scale(' + k.toFixed(3) + ')'; }
+    }
+  }
+  function fitCurrent(){ if(!isWeb()) fitSlide(slides[idx]); }
+
+  var allMode = false;   /* 「全显」开启后对每一页都生效 */
+  function showSlide(i, revealAll){
+    if(i < 0 || i >= total) return;
+    var reveal = (revealAll === undefined) ? allMode : revealAll;
+    slides[idx].classList.remove('active');
+    idx = i;
+    var s = slides[idx];
+    s.classList.add('active');
+    var frags = s.querySelectorAll('.frag');
+    for(var k=0;k<frags.length;k++) frags[k].classList.toggle('show', !!reveal);
+    curEl.textContent = idx + 1;
+    bar.style.width = ((idx+1)/total*100) + '%';
+    document.getElementById('btnPrev').disabled = (idx === 0);
+    document.getElementById('btnNext').disabled = (idx === total-1);
+    fitSlide(s);
+    setTimeout(function(){ fitSlide(s); drawAll(); }, 80);
+  }
+
+  function next(){
+    if(isWeb()) return;
+    var frags = slides[idx].querySelectorAll('.frag:not(.show)');
+    if(frags.length){ frags[0].classList.add('show'); return; }
+    if(idx < total-1) showSlide(idx+1);
+  }
+  function prev(){
+    if(isWeb()) return;
+    var shown = slides[idx].querySelectorAll('.frag.show');
+    if(shown.length){ shown[shown.length-1].classList.remove('show'); return; }
+    if(idx > 0) showSlide(idx-1, true);
+  }
+
+  document.getElementById('btnNext').addEventListener('click', function(e){ e.stopPropagation(); next(); });
+  document.getElementById('btnPrev').addEventListener('click', function(e){ e.stopPropagation(); prev(); });
+  document.getElementById('btnAll').addEventListener('click', function(e){
+    e.stopPropagation();
+    allMode = !allMode;
+    var b = document.getElementById('btnAll');
+    b.textContent = allMode ? '逐行' : '全显';
+    b.title = allMode ? '恢复逐行显示' : '显示本页全部内容';
+    if(allMode){
+      var f = slides[idx].querySelectorAll('.frag');
+      for(var k=0;k<f.length;k++) f[k].classList.add('show');
+    }
+    fitCurrent();
+  });
+  document.getElementById('btnFs').addEventListener('click', function(e){
+    e.stopPropagation();
+    if(!document.fullscreenElement){ (document.documentElement.requestFullscreen||function(){})(); }
+    else { document.exitFullscreen(); }
+  });
+
+  /* 网页模式 */
+  var btnMode = document.getElementById('btnMode');
+  function setWeb(on){
+    body.classList.toggle('web', on);
+    btnMode.textContent = on ? '放映' : '网页';
+    btnMode.title = on ? '返回幻灯片放映' : '切换为网页浏览模式';
+    if(on){
+      slides[idx].classList.add('active');
+      bar.style.width = '0%';
+      window.scrollTo({top:0});
+    } else {
+      slides.forEach(function(s){ s.classList.remove('active'); });
+      slides[idx].classList.add('active');
+      bar.style.width = ((idx+1)/total*100) + '%';
+      window.scrollTo({top:0});
+      setTimeout(fitCurrent, 60);
+    }
+    setTimeout(drawAll, 120);
+  }
+  btnMode.addEventListener('click', function(e){ e.stopPropagation(); setWeb(!isWeb()); });
+
+  /* 跳页 */
+  var jump = document.getElementById('jump');
+  var grid = document.getElementById('jumpGrid');
+  slides.forEach(function(s, i){
+    var b = document.createElement('button');
+    b.innerHTML = '<b>' + (i+1 < 10 ? '0' : '') + (i+1) + '</b><span>' + (s.dataset.title || '') + '</span>';
+    b.addEventListener('click', function(){
+      jump.classList.remove('open');
+      if(isWeb()){ s.scrollIntoView({behavior:'smooth', block:'start'}); return; }
+      showSlide(i, false);
+    });
+    grid.appendChild(b);
+  });
+  function openJump(){
+    Array.prototype.forEach.call(grid.children, function(b,i){ b.classList.toggle('cur', i===idx); });
+    jump.classList.add('open');
+  }
+  document.getElementById('pager').addEventListener('click', function(e){ e.stopPropagation(); openJump(); });
+  document.getElementById('jumpClose').addEventListener('click', function(){ jump.classList.remove('open'); });
+  jump.addEventListener('click', function(e){ if(e.target === jump) jump.classList.remove('open'); });
+
+  /* 键盘 */
+  document.addEventListener('keydown', function(e){
+    var k = e.key;
+    if(k === 'Escape'){ jump.classList.remove('open'); return; }
+    if(k === 'g' || k === 'G'){ e.preventDefault(); openJump(); return; }
+    if(k === 'ArrowRight' || k === ' ' || k === 'PageDown' || k === 'Enter'){ e.preventDefault(); next(); }
+    else if(k === 'ArrowLeft' || k === 'PageUp'){ e.preventDefault(); prev(); }
+    else if(k === 'Home'){ showSlide(0, false); }
+    else if(k === 'End'){ showSlide(total-1, true); }
+    else if(k === 'f' || k === 'F'){ document.getElementById('btnFs').click(); }
+  });
+
+  /* 点击 / 滑动 */
+  var stage = document.getElementById('stage');
+  stage.addEventListener('click', function(e){
+    if(isWeb()) return;
+    if(e.target.closest('input,button,.quiz,canvas')) return;
+    next();
+  });
+  var tx=0, ty=0;
+  stage.addEventListener('touchstart', function(e){
+    if(e.touches.length !== 1) return;
+    tx = e.touches[0].clientX; ty = e.touches[0].clientY;
+  }, {passive:true});
+  stage.addEventListener('touchend', function(e){
+    if(isWeb() || e.touches.length) return;
+    var t = e.changedTouches[0], dx = t.clientX - tx, dy = t.clientY - ty;
+    if(Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy)*1.4){
+      if(dx < 0) next(); else prev();
+    }
+  }, {passive:true});
+
+  /* ============ 绘图 ============ */
+  function fmt(x){
+    if(!isFinite(x)) return '∞';
+    if(Math.abs(x) >= 1e4) return x.toExponential(2);
+    return x.toFixed(3);
+  }
+  function prep(cv){
+    if(!cv || !cv.clientWidth) return null;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var w = cv.clientWidth, h = cv.clientHeight;
+    cv.width = Math.round(w*dpr); cv.height = Math.round(h*dpr);
+    var ctx = cv.getContext('2d');
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.clearRect(0,0,w,h);
+    return {ctx:ctx, w:w, h:h};
+  }
+
+  function drawA(){
+    var cv = document.getElementById('cvA');
+    var o = prep(cv); if(!o) return;
+    var ctx = o.ctx, w = o.w, h = o.h;
+    var p = parseFloat(document.getElementById('pA').value);
+    var L = 48, R = 16, T = 18, B = 36;
+    var xmin=1, xmax=10, ymin=0, ymax=1.15;
+    function X(x){ return L + (x-xmin)/(xmax-xmin)*(w-L-R); }
+    function Y(y){ return h-B - (y-ymin)/(ymax-ymin)*(h-T-B); }
+
+    ctx.strokeStyle='rgba(255,255,255,.10)'; ctx.lineWidth=1;
+    for(var xv=2; xv<=9; xv++){ ctx.beginPath(); ctx.moveTo(X(xv),Y(ymin)); ctx.lineTo(X(xv),Y(ymax)); ctx.stroke(); }
+    for(var yv=0.25; yv<1.1; yv+=0.25){ ctx.beginPath(); ctx.moveTo(L,Y(yv)); ctx.lineTo(w-R,Y(yv)); ctx.stroke(); }
+
+    ctx.strokeStyle='rgba(255,255,255,.5)'; ctx.lineWidth=1.4;
+    ctx.beginPath(); ctx.moveTo(L,Y(0)); ctx.lineTo(w-R,Y(0)); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(L,Y(0)); ctx.lineTo(L,Y(ymax)-4); ctx.stroke();
+
+    ctx.font='12px system-ui'; ctx.fillStyle='rgba(200,220,250,.85)'; ctx.textAlign='center';
+    [1,2,4,6,8].forEach(function(xv){ ctx.fillText(xv, X(xv), Y(0)+16); });
+    ctx.textAlign='right';
+    [0,0.5,1].forEach(function(yv){ ctx.fillText(yv.toFixed(1), L-8, Y(yv)+4); });
+    ctx.fillStyle='rgba(200,220,250,.65)';
+    ctx.fillText('x', w-R, Y(0)-6);
+    ctx.textAlign='left'; ctx.fillText('y', L+6, T+10);
+
+    var N=300, pts=[];
+    for(var i=0;i<=N;i++){ var x=xmin+(xmax-xmin)*i/N; pts.push([x, Math.pow(x,-p)]); }
+    var g = ctx.createLinearGradient(0, Y(1), 0, Y(0));
+    g.addColorStop(0,'rgba(142,200,255,.55)');
+    g.addColorStop(1,'rgba(95,224,240,.08)');
+    ctx.beginPath(); ctx.moveTo(X(pts[0][0]), Y(0));
+    pts.forEach(function(q){ ctx.lineTo(X(q[0]), Y(Math.min(q[1], ymax))); });
+    ctx.lineTo(X(xmax), Y(0)); ctx.closePath(); ctx.fillStyle=g; ctx.fill();
+
+    ctx.beginPath();
+    pts.forEach(function(q,i2){
+      var px=X(q[0]), py=Y(Math.min(q[1], ymax));
+      if(i2) ctx.lineTo(px,py); else ctx.moveTo(px,py);
+    });
+    ctx.strokeStyle='#7fe4ff'; ctx.lineWidth=2.8; ctx.lineJoin='round'; ctx.stroke();
+
+    ctx.fillStyle='#a9e6ff'; ctx.font='13px system-ui'; ctx.textAlign='right';
+    ctx.fillText('y = x^(-p),  p = ' + p.toFixed(2), w-R-6, h-B-26);
+  }
+
+  function drawB(){
+    var cv = document.getElementById('cvB');
+    var o = prep(cv); if(!o) return;
+    var ctx=o.ctx, w=o.w, h=o.h;
+    var q = parseFloat(document.getElementById('pB').value);
+    var L=46, R=16, T=18, B=36;
+    var xmin=0, xmax=1, ymin=0, ymax=5;
+    function X(x){ return L + (x-xmin)/(xmax-xmin)*(w-L-R); }
+    function Y(y){ return h-B - (y-ymin)/(ymax-ymin)*(h-T-B); }
+
+    ctx.strokeStyle='rgba(255,255,255,.10)'; ctx.lineWidth=1;
+    for(var xv=0.25; xv<1; xv+=0.25){ ctx.beginPath(); ctx.moveTo(X(xv),Y(ymin)); ctx.lineTo(X(xv),Y(ymax)); ctx.stroke(); }
+    for(var yv=1; yv<5; yv++){ ctx.beginPath(); ctx.moveTo(L,Y(yv)); ctx.lineTo(w-R,Y(yv)); ctx.stroke(); }
+
+    ctx.strokeStyle='rgba(255,255,255,.5)'; ctx.lineWidth=1.4;
+    ctx.beginPath(); ctx.moveTo(L,Y(0)); ctx.lineTo(w-R,Y(0)); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(L,Y(0)); ctx.lineTo(L,Y(ymax)-4); ctx.stroke();
+
+    ctx.font='12px system-ui'; ctx.fillStyle='rgba(200,220,250,.85)'; ctx.textAlign='center';
+    [0,0.25,0.5,0.75,1].forEach(function(xv){ ctx.fillText(xv, X(xv), Y(0)+16); });
+    ctx.textAlign='right';
+    [0,2,4].forEach(function(yv){ ctx.fillText(yv, L-8, Y(yv)+4); });
+
+    ctx.save();
+    ctx.beginPath(); ctx.rect(L, T, w-L-R, h-T-B); ctx.clip();
+
+    var eps=0.02, N=400, pts=[];
+    for(var i=0;i<=N;i++){ var x=0.004+(1-0.004)*i/N; pts.push([x, Math.pow(x,-q)]); }
+    var g = ctx.createLinearGradient(0, Y(5), 0, Y(0));
+    g.addColorStop(0,'rgba(95,224,240,.42)');
+    g.addColorStop(1,'rgba(142,200,255,.10)');
+    ctx.beginPath(); ctx.moveTo(X(eps), Y(0));
+    pts.forEach(function(qq){ if(qq[0] >= eps) ctx.lineTo(X(qq[0]), Y(Math.min(qq[1],5))); });
+    ctx.lineTo(X(1), Y(0)); ctx.closePath(); ctx.fillStyle=g; ctx.fill();
+
+    ctx.beginPath();
+    pts.forEach(function(qq,i2){
+      var px=X(qq[0]), py=Y(Math.min(qq[1],5));
+      if(i2) ctx.lineTo(px,py); else ctx.moveTo(px,py);
+    });
+    ctx.strokeStyle='#8ec8ff'; ctx.lineWidth=2.8; ctx.lineJoin='round'; ctx.stroke();
+    ctx.restore();
+
+    ctx.setLineDash([4,5]);
+    ctx.strokeStyle='rgba(95,224,240,.9)'; ctx.lineWidth=1.4;
+    ctx.beginPath(); ctx.moveTo(X(eps), Y(0)); ctx.lineTo(X(eps), Y(5)); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle='#8ff0ff'; ctx.font='12px system-ui'; ctx.textAlign='left';
+    ctx.fillText('x = ε', X(eps)+6, Y(2.4));
+
+    ctx.fillStyle='#a9d8ff'; ctx.font='13px system-ui'; ctx.textAlign='right';
+    ctx.fillText('y = x^(-q),  q = ' + q.toFixed(2), w-R-6, h-B-26);
+  }
+
+  function partA(p,b){
+    if(Math.abs(p-1) < 1e-9) return Math.log(b);
+    return (Math.pow(b,1-p)-1)/(1-p);
+  }
+  function partB(q,e){
+    if(Math.abs(q-1) < 1e-9) return -Math.log(e);
+    return (1 - Math.pow(e,1-q))/(1-q);
+  }
+
+  function updateA(){
+    var p = parseFloat(document.getElementById('pA').value);
+    document.getElementById('vA').textContent = p.toFixed(2);
+    document.getElementById('a10').textContent = fmt(partA(p,10));
+    document.getElementById('a100').textContent = fmt(partA(p,100));
+    document.getElementById('a1000').textContent = fmt(partA(p,1000));
+    var v;
+    if(p > 1.0001) v = '<b class="ok">收敛</b>　积分值 = 1/(p−1) = ' + fmt(1/(p-1));
+    else if(Math.abs(p-1) <= 0.0001) v = '<b class="warn">临界 p = 1</b>　ln b → +∞，<b class="bad">发散</b>';
+    else v = '<b class="bad">发散</b>　p &lt; 1，面积无界';
+    document.getElementById('vdA').innerHTML = v;
+    drawA();
+  }
+  function updateB(){
+    var q = parseFloat(document.getElementById('pB').value);
+    document.getElementById('vB').textContent = q.toFixed(2);
+    document.getElementById('b1').textContent = fmt(partB(q,0.1));
+    document.getElementById('b2').textContent = fmt(partB(q,0.01));
+    document.getElementById('b3').textContent = fmt(partB(q,0.001));
+    var v;
+    if(q < 0.9999) v = '<b class="ok">收敛</b>　积分值 = 1/(1−q) = ' + fmt(1/(1-q));
+    else if(Math.abs(q-1) <= 0.0001) v = '<b class="warn">临界 q = 1</b>　−ln ε → +∞，<b class="bad">发散</b>';
+    else v = '<b class="bad">发散</b>　q &gt; 1，瑕点附近面积无界';
+    document.getElementById('vdB').innerHTML = v;
+    drawB();
+  }
+  function drawAll(){ drawA(); drawB(); }
+
+  document.getElementById('pA').addEventListener('input', updateA);
+  document.getElementById('pB').addEventListener('input', updateB);
+
+  var rt;
+  window.addEventListener('resize', function(){
+    clearTimeout(rt);
+    rt = setTimeout(function(){ fitCurrent(); drawAll(); }, 160);
+  });
+
+  /* 小测 */
+  Array.prototype.forEach.call(document.querySelectorAll('.quiz'), function(qz){
+    var ans = qz.dataset.ans, fb = qz.querySelector('.fb');
+    var btns = qz.querySelectorAll('button');
+    Array.prototype.forEach.call(btns, function(b){
+      b.addEventListener('click', function(e){
+        e.stopPropagation();
+        var ok = (b.dataset.a === ans);
+        b.classList.remove('right','wrong');
+        b.classList.add(ok ? 'right' : 'wrong');
+        fb.innerHTML = (ok ? '<span class="ok">✔ 正确。</span> ' : '<span class="bad">✘ 再想想。</span> ') + qz.dataset.fb;
+        if(!ok) Array.prototype.forEach.call(btns, function(o){ if(o.dataset.a === ans) o.classList.add('right'); });
+      });
+    });
+  });
+
+  /* 初始化 */
+  showSlide(0, false);
+  setTimeout(function(){ updateA(); updateB(); }, 200);
+  if(window.MathJax && MathJax.startup && MathJax.startup.promise){
+    MathJax.startup.promise.then(function(){
+      setTimeout(function(){ fitCurrent(); drawAll(); }, 150);
+    });
+  }
+  window.addEventListener('load', function(){ setTimeout(function(){ fitCurrent(); drawAll(); }, 250); });
+})();
+</script>
+</body>
+</html>
