@@ -1,0 +1,1046 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>同济《高等数学》上册 · 期末考试模拟试卷</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+window.MathJax = {
+  tex: {
+    inlineMath: [['$', '$'], ['\\(', '\\)']],
+    displayMath: [['$$', '$$'], ['\\[', '\\]']],
+    processEscapes: true
+  },
+  options: {
+    skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']
+  }
+};
+</script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<style>
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
+    color: #1f2937;
+    background:
+      radial-gradient(circle at 8% 0%, rgba(99, 102, 241, .16), transparent 32rem),
+      radial-gradient(circle at 92% 8%, rgba(236, 72, 153, .13), transparent 28rem),
+      radial-gradient(circle at 50% 100%, rgba(20, 184, 166, .12), transparent 34rem),
+      #f8f5ef;
+  }
+  .sans { font-family: ui-sans-serif, system-ui, "PingFang SC", "Microsoft YaHei", sans-serif; }
+  .q-card {
+    border-left: 4px solid var(--accent, #4f46e5);
+    transition: transform .18s ease, box-shadow .18s ease;
+  }
+  .q-card:hover { transform: translateY(-1px); box-shadow: 0 12px 28px rgba(15, 23, 42, .08); }
+  .q-no {
+    flex: 0 0 auto;
+    width: 2.15rem;
+    height: 2.15rem;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-weight: 800;
+    font-family: ui-sans-serif, system-ui, sans-serif;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    box-shadow: 0 6px 14px color-mix(in srgb, var(--accent) 30%, transparent);
+  }
+  .score {
+    flex: 0 0 auto;
+    border-radius: 999px;
+    padding: .18rem .6rem;
+    font-size: .72rem;
+    line-height: 1.2rem;
+    font-family: ui-sans-serif, system-ui, sans-serif;
+    color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 10%, white);
+    border: 1px solid color-mix(in srgb, var(--accent) 22%, white);
+  }
+  .solution summary { list-style: none; }
+  .solution summary::-webkit-details-marker { display: none; }
+  .solution summary .chev { transition: transform .2s ease; display: inline-block; }
+  .solution[open] summary .chev { transform: rotate(180deg); }
+  .solution[open] { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 12%, transparent); }
+  mjx-container { max-width: 100%; }
+  mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; padding: 4px 0; }
+  @media print {
+    body { background: #fff; }
+    .no-print { display: none !important; }
+    .q-card { box-shadow: none; break-inside: avoid; }
+    main { max-width: none !important; padding: 0 !important; }
+  }
+</style>
+</head>
+<body>
+<main class="relative mx-auto max-w-5xl px-3 py-5 sm:px-6 lg:py-10">
+
+  <header class="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-slate-950 via-indigo-950 to-violet-900 px-6 py-8 text-white shadow-2xl sm:px-10 sm:py-12">
+    <div class="absolute -right-16 -top-16 h-56 w-56 rounded-full bg-fuchsia-500/20 blur-3xl"></div>
+    <div class="absolute -bottom-20 -left-12 h-60 w-60 rounded-full bg-cyan-400/15 blur-3xl"></div>
+    <div class="absolute right-10 top-10 hidden h-24 w-24 rotate-12 rounded-3xl border border-amber-200/20 sm:block"></div>
+    <div class="relative">
+      <div class="sans inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs tracking-wide text-indigo-100">
+        <span class="h-2 w-2 rounded-full bg-amber-300"></span>
+        同济大学《高等数学》第八版 · 上册
+      </div>
+      <h1 class="mt-5 text-3xl font-extrabold tracking-tight sm:text-5xl">高等数学上册<br class="sm:hidden">期末考试模拟试卷</h1>
+      <p class="mt-4 max-w-2xl text-sm leading-7 text-indigo-100/90 sm:text-base">
+        偏难综合卷 · 覆盖函数与极限、导数与微分、中值定理与导数应用、不定积分、定积分及其应用、微分方程。
+      </p>
+      <div class="mt-7 grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <div class="rounded-2xl border border-white/10 bg-white/10 p-3 backdrop-blur">
+          <div class="sans text-2xl font-extrabold text-amber-200">24</div>
+          <div class="sans mt-1 text-xs text-indigo-100/80">题目总数</div>
+        </div>
+        <div class="rounded-2xl border border-white/10 bg-white/10 p-3 backdrop-blur">
+          <div class="sans text-2xl font-extrabold text-teal-200">100</div>
+          <div class="sans mt-1 text-xs text-indigo-100/80">满分分值</div>
+        </div>
+        <div class="rounded-2xl border border-white/10 bg-white/10 p-3 backdrop-blur">
+          <div class="sans text-2xl font-extrabold text-fuchsia-200">6</div>
+          <div class="sans mt-1 text-xs text-indigo-100/80">题型板块</div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="no-print mt-5 flex flex-wrap items-center gap-2">
+    <button type="button" onclick="toggleSolutions(true)" class="sans rounded-xl bg-indigo-700 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-800">展开全部解答</button>
+    <button type="button" onclick="toggleSolutions(false)" class="sans rounded-xl border border-slate-300 bg-white/80 px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-white">收起全部解答</button>
+    <button type="button" onclick="window.print()" class="sans rounded-xl border border-slate-300 bg-white/80 px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-white">打印 / 导出 PDF</button>
+    <span class="sans ml-1 text-xs text-slate-500">解答默认隐藏，点击每题下方按钮查看。</span>
+  </div>
+
+  <nav class="no-print mt-4 flex flex-wrap gap-2 text-xs sans">
+    <a href="#choice" class="rounded-full border border-indigo-200 bg-white/70 px-3 py-1 text-indigo-700 transition hover:bg-indigo-50">一、选择题</a>
+    <a href="#blank" class="rounded-full border border-teal-200 bg-white/70 px-3 py-1 text-teal-700 transition hover:bg-teal-50">二、填空题</a>
+    <a href="#judge" class="rounded-full border border-amber-200 bg-white/70 px-3 py-1 text-amber-700 transition hover:bg-amber-50">三、判断题</a>
+    <a href="#calc" class="rounded-full border border-rose-200 bg-white/70 px-3 py-1 text-rose-700 transition hover:bg-rose-50">四、计算题</a>
+    <a href="#apply" class="rounded-full border border-sky-200 bg-white/70 px-3 py-1 text-sky-700 transition hover:bg-sky-50">五、应用题</a>
+    <a href="#proof" class="rounded-full border border-purple-200 bg-white/70 px-3 py-1 text-purple-700 transition hover:bg-purple-50">六、证明题</a>
+  </nav>
+
+  <!-- 一、选择题 -->
+  <section id="choice" class="mt-8 space-y-4" style="--accent:#4f46e5;--accent2:#c026d3;--soft:#eef2ff;">
+    <div class="flex items-center justify-between gap-3 rounded-2xl bg-gradient-to-r from-indigo-700 via-violet-600 to-fuchsia-600 px-5 py-4 text-white shadow-lg">
+      <h2 class="text-lg font-extrabold sm:text-xl">一、选择题</h2>
+      <span class="sans rounded-full bg-white/15 px-3 py-1 text-xs font-semibold">5 小题 · 每题 3 分 · 共 15 分</span>
+    </div>
+
+    <article class="q-card rounded-2xl border border-slate-200/80 bg-white/85 p-4 shadow-sm backdrop-blur-sm sm:p-6">
+      <div class="flex items-start gap-3">
+        <span class="q-no">1</span>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center justify-between gap-3"><span class="sans text-xs font-semibold" style="color:var(--accent)">选择题</span><span class="score">3 分</span></div>
+          <p class="mt-2 text-[15.5px] leading-8 text-slate-800">设 \(F(x)=\int_0^x \ln(1+t^2)\,dt\)。当 \(x\to0\) 时，\(F(x)\) 与 \(c x^n\) 是等价无穷小，则 \((c,n)\) 为（　　）</p>
+          <div class="mt-3 grid gap-2 sm:grid-cols-2">
+            <div class="rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2"><span class="sans mr-1 font-bold" style="color:var(--accent)">A.</span>\(\left(\frac13,3\right)\)</div>
+            <div class="rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2"><span class="sans mr-1 font-bold" style="color:var(--accent)">B.</span>\(\left(\frac12,3\right)\)</div>
+            <div class="rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2"><span class="sans mr-1 font-bold" style="color:var(--accent)">C.</span>\(\left(\frac13,2\right)\)</div>
+            <div class="rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2"><span class="sans mr-1 font-bold" style="color:var(--accent)">D.</span>\(\left(\frac12,2\right)\)</div>
+          </div>
+          <details class="solution mt-4 rounded-xl border border-slate-200/90 bg-slate-50/60">
+            <summary class="flex cursor-pointer items-center justify-between gap-3 px-4 py-3 text-sm font-bold" style="color:var(--accent)">
+              <span>查看详细解答</span>
+              <span class="sans flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-500">点击展开<span class="chev">▾</span></span>
+            </summary>
+            <div class="border-t border-dashed border-slate-200 px-4 py-4 text-[15px] leading-8 text-slate-700">
+              <p><span class="font-bold" style="color:var(--accent)">答案：</span>A</p>
+              <p class="mt-2">由泰勒展开 \(\ln(1+u)=u-\frac{u^2}{2}+o(u^2)\)，取 \(u=t^2\)，得</p>
+              <p>\[
+\ln(1+t^2)=t^2+O(t^4).
+\]</p>
+              <p>因此</p>
+              <p>\[
+F(x)=\int_0^x \left[t^2+O(t^4)\right]dt
+=\frac{x^3}{3}+O(x^5).
+\]</p>
+              <p>所以 \(\lim_{x\to0}\frac{F(x)}{x^3/3}=1\)，即 \(F(x)\sim \frac13x^3\)。故 \(c=\frac13,\ n=3\)。</p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </article>
+
+    <article class="q-card rounded-2xl border border-slate-200/80 bg-white/85 p-4 shadow-sm backdrop-blur-sm sm:p-6">
+      <div class="flex items-start gap-3">
+        <span class="q-no">2</span>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center justify-between gap-3"><span class="sans text-xs font-semibold" style="color:var(--accent)">选择题</span><span class="score">3 分</span></div>
+          <p class="mt-2 text-[15.5px] leading-8 text-slate-800">设
+\[
+f(x)=\begin{cases}
+x^2\sin\frac1x,&x\neq0,\\
+0,&x=0.
+\end{cases}
+\]
+则下列结论正确的是（　　）</p>
+          <div class="mt-3 grid gap-2 sm:grid-cols-2">
+            <div class="rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2"><span class="sans mr-1 font-bold" style="color:var(--accent)">A.</span>\(f\) 在 \(x=0\) 处不连续</div>
+            <div class="rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2"><span class="sans mr-1 font-bold" style="color:var(--accent)">B.</span>\(f'(0)\) 不存在</div>
+            <div class="rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2"><span class="sans mr-1 font-bold" style="color:var(--accent)">C.</span>\(f'(0)=0\)，但 \(f'(x)\) 在 \(x=0\) 处不连续</div>
+            <div class="rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2"><span class="sans mr-1 font-bold" style="color:var(--accent)">D.</span>\(f'(x)\) 在 \(x=0\) 处连续</div>
+          </div>
+          <details class="solution mt-4 rounded-xl border border-slate-200/90 bg-slate-50/60">
+            <summary class="flex cursor-pointer items-center justify-between gap-3 px-4 py-3 text-sm font-bold" style="color:var(--accent)">
+              <span>查看详细解答</span>
+              <span class="sans flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-500">点击展开<span class="chev">▾</span></span>
+            </summary>
+            <div class="border-t border-dashed border-slate-200 px-4 py-4 text-[15px] leading-8 text-slate-700">
+              <p><span class="font-bold" style="color:var(--accent)">答案：</span>C</p>
+              <p class="mt-2">因为 \(\left|x^2\sin\frac1x\right|\le x^2\to0\)，所以 \(f(x)\to f(0)=0\)，\(f\) 在 \(x=0\) 处连续。</p>
+              <p>又</p>
+              <p>\[
+f'(0)=\lim_{x\to0}\frac{x^2\sin\frac1x-0}{x}
+=\lim_{x\to0}x\sin\frac1x=0.
+\]</p>
+              <p>当 \(x\neq0\) 时，</p>
+              <p>\[
+f'(x)=2x\sin\frac1x-\cos\frac1x.
+\]</p>
+              <p>当 \(x\to0\) 时，第一项趋于 \(0\)，而 \(\cos\frac1x\) 不存在极限，所以 \(\lim_{x\to0}f'(x)\) 不存在，故 \(f'(x)\) 在 \(x=0\) 处不连续。选 C。</p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </article>
+
+    <article class="q-card rounded-2xl border border-slate-200/80 bg-white/85 p-4 shadow-sm backdrop-blur-sm sm:p-6">
+      <div class="flex items-start gap-3">
+        <span class="q-no">3</span>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center justify-between gap-3"><span class="sans text-xs font-semibold" style="color:var(--accent)">选择题</span><span class="score">3 分</span></div>
+          <p class="mt-2 text-[15.5px] leading-8 text-slate-800">若方程 \(x^3-3x+a=0\) 有三个互不相同的实根，则实数 \(a\) 的取值范围是（　　）</p>
+          <div class="mt-3 grid gap-2 sm:grid-cols-2">
+            <div class="rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2"><span class="sans mr-1 font-bold" style="color:var(--accent)">A.</span>\((-\infty,2)\)</div>
+            <div class="rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2"><span class="sans mr-1 font-bold" style="color:var(--accent)">B.</span>\((-2,2)\)</div>
+            <div class="rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2"><span class="sans mr-1 font-bold" style="color:var(--accent)">C.</span>\((-2,+\infty)\)</div>
+            <div class="rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2"><span class="sans mr-1 font-bold" style="color:var(--accent)">D.</span>\((-1,1)\)</div>
+          </div>
+          <details class="solution mt-4 rounded-xl border border-slate-200/90 bg-slate-50/60">
+            <summary class="flex cursor-pointer items-center justify-between gap-3 px-4 py-3 text-sm font-bold" style="color:var(--accent)">
+              <span>查看详细解答</span>
+              <span class="sans flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-500">点击展开<span class="chev">▾</span></span>
+            </summary>
+            <div class="border-t border-dashed border-slate-200 px-4 py-4 text-[15px] leading-8 text-slate-700">
+              <p><span class="font-bold" style="color:var(--accent)">答案：</span>B</p>
+              <p class="mt-2">令 \(f(x)=x^3-3x+a\)，则 \(f'(x)=3(x^2-1)\)，驻点为 \(x=\pm1\)。</p>
+              <p>\[
+f(-1)=a+2\quad(\text{极大值}),\qquad f(1)=a-2\quad(\text{极小值}).
+\]</p>
+              <p>三次多项式要有三个互异实根，必须极大值大于 \(0\)、极小值小于 \(0\)，即</p>
+              <p>\[
+a+2\gt0,\qquad a-2\lt0.
+\]</p>
+              <p>解得 \(-2\lt a\lt2\)。故选 B。</p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </article>
+
+    <article class="q-card rounded-2xl border border-slate-200/80 bg-white/85 p-4 shadow-sm backdrop-blur-sm sm:p-6">
+      <div class="flex items-start gap-3">
+        <span class="q-no">4</span>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center justify-between gap-3"><span class="sans text-xs font-semibold" style="color:var(--accent)">选择题</span><span class="score">3 分</span></div>
+          <p class="mt-2 text-[15.5px] leading-8 text-slate-800">设 \(a\gt0\)，反常积分 \(\int_0^{+\infty}\frac{dx}{x^a(1+x)}\) 收敛，则 \(a\) 的取值范围是（　　）</p>
+          <div class="mt-3 grid gap-2 sm:grid-cols-2">
+            <div class="rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2"><span class="sans mr-1 font-bold" style="color:var(--accent)">A.</span>\(0\lt a\le1\)</div>
+            <div class="rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2"><span class="sans mr-1 font-bold" style="color:var(--accent)">B.</span>\(a\lt1\)</div>
+            <div class="rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2"><span class="sans mr-1 font-bold" style="color:var(--accent)">C.</span>\(0\lt a\lt1\)</div>
+            <div class="rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2"><span class="sans mr-1 font-bold" style="color:var(--accent)">D.</span>\(a\gt1\)</div>
+          </div>
+          <details class="solution mt-4 rounded-xl border border-slate-200/90 bg-slate-50/60">
+            <summary class="flex cursor-pointer items-center justify-between gap-3 px-4 py-3 text-sm font-bold" style="color:var(--accent)">
+              <span>查看详细解答</span>
+              <span class="sans flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-500">点击展开<span class="chev">▾</span></span>
+            </summary>
+            <div class="border-t border-dashed border-slate-200 px-4 py-4 text-[15px] leading-8 text-slate-700">
+              <p><span class="font-bold" style="color:var(--accent)">答案：</span>C</p>
+              <p class="mt-2">该积分既是 \(x=0\) 处的瑕积分，又是无穷区间上的反常积分。</p>
+              <p>当 \(x\to0^+\) 时，\(\frac1{x^a(1+x)}\sim\frac1{x^a}\)，收敛要求 \(a\lt1\)。</p>
+              <p>当 \(x\to+\infty\) 时，\(\frac1{x^a(1+x)}\sim\frac1{x^{a+1}}\)，收敛要求 \(a+1\gt1\)，即 \(a\gt0\)。</p>
+              <p>综合得 \(0\lt a\lt1\)。故选 C。</p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </article>
+
+    <article class="q-card rounded-2xl border border-slate-200/80 bg-white/85 p-4 shadow-sm backdrop-blur-sm sm:p-6">
+      <div class="flex items-start gap-3">
+        <span class="q-no">5</span>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center justify-between gap-3"><span class="sans text-xs font-semibold" style="color:var(--accent)">选择题</span><span class="score">3 分</span></div>
+          <p class="mt-2 text-[15.5px] leading-8 text-slate-800">伽马函数 \(\Gamma(s)=\int_0^{+\infty}x^{s-1}e^{-x}\,dx\ (s\gt0)\)，则 \(\Gamma\left(\frac72\right)=\)（　　）</p>
+          <div class="mt-3 grid gap-2 sm:grid-cols-2">
+            <div class="rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2"><span class="sans mr-1 font-bold" style="color:var(--accent)">A.</span>\(\dfrac{15\sqrt{\pi}}{8}\)</div>
+            <div class="rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2"><span class="sans mr-1 font-bold" style="color:var(--accent)">B.</span>\(\dfrac{3\sqrt{\pi}}{4}\)</div>
+            <div class="rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2"><span class="sans mr-1 font-bold" style="color:var(--accent)">C.</span>\(\dfrac{35\sqrt{\pi}}{16}\)</div>
+            <div class="rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2"><span class="sans mr-1 font-bold" style="color:var(--accent)">D.</span>\(\dfrac{105\sqrt{\pi}}{32}\)</div>
+          </div>
+          <details class="solution mt-4 rounded-xl border border-slate-200/90 bg-slate-50/60">
+            <summary class="flex cursor-pointer items-center justify-between gap-3 px-4 py-3 text-sm font-bold" style="color:var(--accent)">
+              <span>查看详细解答</span>
+              <span class="sans flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-500">点击展开<span class="chev">▾</span></span>
+            </summary>
+            <div class="border-t border-dashed border-slate-200 px-4 py-4 text-[15px] leading-8 text-slate-700">
+              <p><span class="font-bold" style="color:var(--accent)">答案：</span>A</p>
+              <p class="mt-2">由递推公式 \(\Gamma(s+1)=s\Gamma(s)\) 及 \(\Gamma\left(\frac12\right)=\sqrt{\pi}\)，得</p>
+              <p>\[
+\Gamma\left(\frac72\right)
+=\frac52\cdot\frac32\cdot\frac12\cdot\Gamma\left(\frac12\right)
+=\frac{15\sqrt{\pi}}{8}.
+\]</p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <!-- 二、填空题 -->
+  <section id="blank" class="mt-10 space-y-4" style="--accent:#0f766e;--accent2:#10b981;--soft:#ecfdf5;">
+    <div class="flex items-center justify-between gap-3 rounded-2xl bg-gradient-to-r from-cyan-700 via-teal-600 to-emerald-500 px-5 py-4 text-white shadow-lg">
+      <h2 class="text-lg font-extrabold sm:text-xl">二、填空题</h2>
+      <span class="sans rounded-full bg-white/15 px-3 py-1 text-xs font-semibold">5 小题 · 每题 3 分 · 共 15 分</span>
+    </div>
+
+    <article class="q-card rounded-2xl border border-slate-200/80 bg-white/85 p-4 shadow-sm backdrop-blur-sm sm:p-6">
+      <div class="flex items-start gap-3">
+        <span class="q-no">6</span>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center justify-between gap-3"><span class="sans text-xs font-semibold" style="color:var(--accent)">填空题</span><span class="score">3 分</span></div>
+          <p class="mt-2 text-[15.5px] leading-8 text-slate-800">\(\displaystyle\lim_{x\to0}\left(\frac1x-\frac1{e^x-1}\right)=\) ________。</p>
+          <details class="solution mt-4 rounded-xl border border-slate-200/90 bg-slate-50/60">
+            <summary class="flex cursor-pointer items-center justify-between gap-3 px-4 py-3 text-sm font-bold" style="color:var(--accent)">
+              <span>查看详细解答</span>
+              <span class="sans flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-500">点击展开<span class="chev">▾</span></span>
+            </summary>
+            <div class="border-t border-dashed border-slate-200 px-4 py-4 text-[15px] leading-8 text-slate-700">
+              <p><span class="font-bold" style="color:var(--accent)">答案：</span>\(\frac12\)</p>
+              <p class="mt-2">通分后使用等价无穷小：</p>
+              <p>\[
+\frac1x-\frac1{e^x-1}
+=\frac{e^x-1-x}{x(e^x-1)}.
+\]</p>
+              <p>当 \(x\to0\) 时，\(e^x-1-x\sim\frac{x^2}{2}\)，且 \(x(e^x-1)\sim x^2\)，所以</p>
+              <p>\[
+\lim_{x\to0}\frac{e^x-1-x}{x(e^x-1)}
+=\lim_{x\to0}\frac{\frac{x^2}{2}}{x^2}=\frac12.
+\]</p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </article>
+
+    <article class="q-card rounded-2xl border border-slate-200/80 bg-white/85 p-4 shadow-sm backdrop-blur-sm sm:p-6">
+      <div class="flex items-start gap-3">
+        <span class="q-no">7</span>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center justify-between gap-3"><span class="sans text-xs font-semibold" style="color:var(--accent)">填空题</span><span class="score">3 分</span></div>
+          <p class="mt-2 text-[15.5px] leading-8 text-slate-800">设 \(y=x^{\sin x}\ (x\gt0)\)，则 \(y'\left(\frac{\pi}{2}\right)=\) ________。</p>
+          <details class="solution mt-4 rounded-xl border border-slate-200/90 bg-slate-50/60">
+            <summary class="flex cursor-pointer items-center justify-between gap-3 px-4 py-3 text-sm font-bold" style="color:var(--accent)">
+              <span>查看详细解答</span>
+              <span class="sans flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-500">点击展开<span class="chev">▾</span></span>
+            </summary>
+            <div class="border-t border-dashed border-slate-200 px-4 py-4 text-[15px] leading-8 text-slate-700">
+              <p><span class="font-bold" style="color:var(--accent)">答案：</span>\(1\)</p>
+              <p class="mt-2">取对数得 \(\ln y=\sin x\ln x\)，两边对 \(x\) 求导：</p>
+              <p>\[
+\frac{y'}y=\cos x\ln x+\frac{\sin x}{x}.
+\]</p>
+              <p>当 \(x=\frac{\pi}{2}\) 时，\(\cos\frac{\pi}{2}=0,\ \sin\frac{\pi}{2}=1\)，故</p>
+              <p>\[
+\frac{y'}{y}=\frac{2}{\pi},\qquad
+y\left(\frac{\pi}{2}\right)=\left(\frac{\pi}{2}\right)^{1}=\frac{\pi}{2}.
+\]</p>
+              <p>所以 \(y'\left(\frac{\pi}{2}\right)=\frac{\pi}{2}\cdot\frac{2}{\pi}=1\)。</p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </article>
+
+    <article class="q-card rounded-2xl border border-slate-200/80 bg-white/85 p-4 shadow-sm backdrop-blur-sm sm:p-6">
+      <div class="flex items-start gap-3">
+        <span class="q-no">8</span>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center justify-between gap-3"><span class="sans text-xs font-semibold" style="color:var(--accent)">填空题</span><span class="score">3 分</span></div>
+          <p class="mt-2 text-[15.5px] leading-8 text-slate-800">设 \(f(x)=\displaystyle\int_0^x (x-t)\sin t\,dt\)，则 \(f'(x)=\) ________。</p>
+          <details class="solution mt-4 rounded-xl border border-slate-200/90 bg-slate-50/60">
+            <summary class="flex cursor-pointer items-center justify-between gap-3 px-4 py-3 text-sm font-bold" style="color:var(--accent)">
+              <span>查看详细解答</span>
+              <span class="sans flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-500">点击展开<span class="chev">▾</span></span>
+            </summary>
+            <div class="border-t border-dashed border-slate-200 px-4 py-4 text-[15px] leading-8 text-slate-700">
+              <p><span class="font-bold" style="color:var(--accent)">答案：</span>\(1-\cos x\)</p>
+              <p class="mt-2">将积分拆开：</p>
+              <p>\[
+f(x)=x\int_0^x\sin t\,dt-\int_0^x t\sin t\,dt.
+\]</p>
+              <p>对 \(x\) 求导，得</p>
+              <p>\[
+f'(x)=\int_0^x\sin t\,dt+x\sin x-x\sin x
+=\int_0^x\sin t\,dt=1-\cos x.
+\]</p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </article>
+
+    <article class="q-card rounded-2xl border border-slate-200/80 bg-white/85 p-4 shadow-sm backdrop-blur-sm sm:p-6">
+      <div class="flex items-start gap-3">
+        <span class="q-no">9</span>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center justify-between gap-3"><span class="sans text-xs font-semibold" style="color:var(--accent)">填空题</span><span class="score">3 分</span></div>
+          <p class="mt-2 text-[15.5px] leading-8 text-slate-800">曲线 \(y=x^3-3x^2+1\) 的拐点坐标是 ________。</p>
+          <details class="solution mt-4 rounded-xl border border-slate-200/90 bg-slate-50/60">
+            <summary class="flex cursor-pointer items-center justify-between gap-3 px-4 py-3 text-sm font-bold" style="color:var(--accent)">
+              <span>查看详细解答</span>
+              <span class="sans flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-500">点击展开<span class="chev">▾</span></span>
+            </summary>
+            <div class="border-t border-dashed border-slate-200 px-4 py-4 text-[15px] leading-8 text-slate-700">
+              <p><span class="font-bold" style="color:var(--accent)">答案：</span>\((1,-1)\)</p>
+              <p class="mt-2">\[
+y'=3x^2-6x,\qquad y''=6x-6=6(x-1).
+\]</p>
+              <p>当 \(x\lt1\) 时 \(y''\lt0\)，当 \(x\gt1\) 时 \(y''\gt0\)，凹凸性在 \(x=1\) 两侧发生改变。</p>
+              <p>又 \(y(1)=1-3+1=-1\)，故拐点为 \((1,-1)\)。</p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </article>
+
+    <article class="q-card rounded-2xl border border-slate-200/80 bg-white/85 p-4 shadow-sm backdrop-blur-sm sm:p-6">
+      <div class="flex items-start gap-3">
+        <span class="q-no">10</span>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center justify-between gap-3"><span class="sans text-xs font-semibold" style="color:var(--accent)">填空题</span><span class="score">3 分</span></div>
+          <p class="mt-2 text-[15.5px] leading-8 text-slate-800">利用伽马函数计算：\(\displaystyle\int_0^{+\infty}x^{-\frac12}e^{-x}\,dx=\) ________。</p>
+          <details class="solution mt-4 rounded-xl border border-slate-200/90 bg-slate-50/60">
+            <summary class="flex cursor-pointer items-center justify-between gap-3 px-4 py-3 text-sm font-bold" style="color:var(--accent)">
+              <span>查看详细解答</span>
+              <span class="sans flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-500">点击展开<span class="chev">▾</span></span>
+            </summary>
+            <div class="border-t border-dashed border-slate-200 px-4 py-4 text-[15px] leading-8 text-slate-700">
+              <p><span class="font-bold" style="color:var(--accent)">答案：</span>\(\sqrt{\pi}\)</p>
+              <p class="mt-2">由定义</p>
+              <p>\[
+\Gamma(s)=\int_0^{+\infty}x^{s-1}e^{-x}\,dx.
+\]</p>
+              <p>取 \(s-1=-\frac12\)，即 \(s=\frac12\)，得</p>
+              <p>\[
+\int_0^{+\infty}x^{-\frac12}e^{-x}\,dx
+=\Gamma\left(\frac12\right)=\sqrt{\pi}.
+\]</p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <!-- 三、判断题 -->
+  <section id="judge" class="mt-10 space-y-4" style="--accent:#b45309;--accent2:#f43f5e;--soft:#fff7ed;">
+    <div class="flex items-center justify-between gap-3 rounded-2xl bg-gradient-to-r from-amber-600 via-orange-500 to-rose-500 px-5 py-4 text-white shadow-lg">
+      <h2 class="text-lg font-extrabold sm:text-xl">三、判断题</h2>
+      <span class="sans rounded-full bg-white/15 px-3 py-1 text-xs font-semibold">5 小题 · 每题 2 分 · 共 10 分</span>
+    </div>
+
+    <article class="q-card rounded-2xl border border-slate-200/80 bg-white/85 p-4 shadow-sm backdrop-blur-sm sm:p-6">
+      <div class="flex items-start gap-3">
+        <span class="q-no">11</span>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center justify-between gap-3"><span class="sans text-xs font-semibold" style="color:var(--accent)">判断题</span><span class="score">2 分</span></div>
+          <p class="mt-2 text-[15.5px] leading-8 text-slate-800">若 \(f\) 在 \([a,b]\) 上可积，\(f(x)\ge0\)，且 \(\displaystyle\int_a^b f(x)\,dx=0\)，则 \(f(x)\equiv0\ (x\in[a,b])\)。（　　）</p>
+          <details class="solution mt-4 rounded-xl border border-slate-200/90 bg-slate-50/60">
+            <summary class="flex cursor-pointer items-center justify-between gap-3 px-4 py-3 text-sm font-bold" style="color:var(--accent)">
+              <span>查看详细解答</span>
+              <span class="sans flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-500">点击展开<span class="chev">▾</span></span>
+            </summary>
+            <div class="border-t border-dashed border-slate-200 px-4 py-4 text-[15px] leading-8 text-slate-700">
+              <p><span class="font-bold" style="color:var(--accent)">答案：</span>错误（×）</p>
+              <p class="mt-2">反例：在 \([a,b]\) 上只在端点 \(x=a\) 处取 \(f(a)=1\)，其余点取 \(f(x)=0\)。则该函数可积、非负，且积分值为 \(0\)，但并不恒等于 \(0\)。</p>
+              <p>只有再加上“\(f\) 连续”这一条件，结论才成立。</p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </article>
+
+    <article class="q-card rounded-2xl border border-slate-200/80 bg-white/85 p-4 shadow-sm backdrop-blur-sm sm:p-6">
+      <div class="flex items-start gap-3">
+        <span class="q-no">12</span>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center justify-between gap-3"><span class="sans text-xs font-semibold" style="color:var(--accent)">判断题</span><span class="score">2 分</span></div>
+          <p class="mt-2 text-[15.5px] leading-8 text-slate-800">若 \(\displaystyle\lim_{x\to0}f(x)g(x)=0\)，则 \(\displaystyle\lim_{x\to0}f(x)=0\) 与 \(\displaystyle\lim_{x\to0}g(x)=0\) 至少有一个成立。（　　）</p>
+          <details class="solution mt-4 rounded-xl border border-slate-200/90 bg-slate-50/60">
+            <summary class="flex cursor-pointer items-center justify-between gap-3 px-4 py-3 text-sm font-bold" style="color:var(--accent)">
+              <span>查看详细解答</span>
+              <span class="sans flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-500">点击展开<span class="chev">▾</span></span>
+            </summary>
+            <div class="border-t border-dashed border-slate-200 px-4 py-4 text-[15px] leading-8 text-slate-700">
+              <p><span class="font-bold" style="color:var(--accent)">答案：</span>错误（×）</p>
+              <p class="mt-2">在 \(x=0\) 的去心邻域内定义</p>
+              <p>\[
+f(x)=\begin{cases}
+1,&x\in\mathbb{Q},\\
+x,&x\notin\mathbb{Q},
+\end{cases}
+\qquad
+g(x)=\begin{cases}
+x,&x\in\mathbb{Q},\\
+1,&x\notin\mathbb{Q}.
+\end{cases}
+\]</p>
+              <p>则对任意 \(x\neq0\)，无论 \(x\) 是有理数还是无理数，都有 \(f(x)g(x)=x\)，从而</p>
+              <p>\[
+\lim_{x\to0}f(x)g(x)=0.
+\]</p>
+              <p>但 \(f(x)\)、\(g(x)\) 在 \(x\to0\) 时的极限都不存在，更不等于 \(0\)。故命题错误。</p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </article>
+
+    <article class="q-card rounded-2xl border border-slate-200/80 bg-white/85 p-4 shadow-sm backdrop-blur-sm sm:p-6">
+      <div class="flex items-start gap-3">
+        <span class="q-no">13</span>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center justify-between gap-3"><span class="sans text-xs font-semibold" style="color:var(--accent)">判断题</span><span class="score">2 分</span></div>
+          <p class="mt-2 text-[15.5px] leading-8 text-slate-800">若 \(f'(x_0)=0\)，则 \(x_0\) 必为 \(f(x)\) 的极值点。（　　）</p>
+          <details class="solution mt-4 rounded-xl border border-slate-200/90 bg-slate-50/60">
+            <summary class="flex cursor-pointer items-center justify-between gap-3 px-4 py-3 text-sm font-bold" style="color:var(--accent)">
+              <span>查看详细解答</span>
+              <span class="sans flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-500">点击展开<span class="chev">▾</span></span>
+            </summary>
+            <div class="border-t border-dashed border-slate-200 px-4 py-4 text-[15px] leading-8 text-slate-700">
+              <p><span class="font-bold" style="color:var(--accent)">答案：</span>错误（×）</p>
+              <p class="mt-2">反例：\(f(x)=x^3\)。有 \(f'(0)=0\)，但在 \(x=0\) 的两侧 \(f(x)\) 均为 \(x^3\) 的符号改变而函数值单调增加，\(x=0\) 不是极值点。</p>
+              <p>驻点不一定都是极值点，还需判断导数在两侧是否变号（或利用高阶导数判别法）。</p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </article>
+
+    <article class="q-card rounded-2xl border border-slate-200/80 bg-white/85 p-4 shadow-sm backdrop-blur-sm sm:p-6">
+      <div class="flex items-start gap-3">
+        <span class="q-no">14</span>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center justify-between gap-3"><span class="sans text-xs font-semibold" style="color:var(--accent)">判断题</span><span class="score">2 分</span></div>
+          <p class="mt-2 text-[15.5px] leading-8 text-slate-800">若反常积分 \(\displaystyle\int_a^{+\infty}f(x)\,dx\) 收敛，则必有 \(\displaystyle\lim_{x\to+\infty}f(x)=0\)。（　　）</p>
+          <details class="solution mt-4 rounded-xl border border-slate-200/90 bg-slate-50/60">
+            <summary class="flex cursor-pointer items-center justify-between gap-3 px-4 py-3 text-sm font-bold" style="color:var(--accent)">
+              <span>查看详细解答</span>
+              <span class="sans flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-500">点击展开<span class="chev">▾</span></span>
+            </summary>
+            <div class="border-t border-dashed border-slate-200 px-4 py-4 text-[15px] leading-8 text-slate-700">
+              <p><span class="font-bold" style="color:var(--accent)">答案：</span>错误（×）</p>
+              <p class="mt-2">反例：\(f(x)=\sin(x^2)\)。积分 \(\int_0^{+\infty}\sin(x^2)\,dx\) 收敛（菲涅耳积分，条件收敛），但当 \(x\to+\infty\) 时，\(\sin(x^2)\) 在 \([-1,1]\) 之间振荡，极限不存在，当然也不趋于 \(0\)。</p>
+              <p>一般地，反常积分收敛不能保证被积函数趋于 \(0\)；若再加 \(f(x)\ge0\) 等条件，才可能得到相关结论。</p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </article>
+
+    <article class="q-card rounded-2xl border border-slate-200/80 bg-white/85 p-4 shadow-sm backdrop-blur-sm sm:p-6">
+      <div class="flex items-start gap-3">
+        <span class="q-no">15</span>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center justify-between gap-3"><span class="sans text-xs font-semibold" style="color:var(--accent)">判断题</span><span class="score">2 分</span></div>
+          <p class="mt-2 text-[15.5px] leading-8 text-slate-800">若 \(y_1,y_2\) 是二阶线性非齐次方程 \(y''+p(x)y'+q(x)y=f(x)\) 的两个解，则 \(y_1-y_2\) 是对应齐次方程 \(y''+p(x)y'+q(x)y=0\) 的解。（　　）</p>
+          <details class="solution mt-4 rounded-xl border border-slate-200/90 bg-slate-50/60">
+            <summary class="flex cursor-pointer items-center justify-between gap-3 px-4 py-3 text-sm font-bold" style="color:var(--accent)">
+              <span>查看详细解答</span>
+              <span class="sans flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-500">点击展开<span class="chev">▾</span></span>
+            </summary>
+            <div class="border-t border-dashed border-slate-200 px-4 py-4 text-[15px] leading-8 text-slate-700">
+              <p><span class="font-bold" style="color:var(--accent)">答案：</span>正确（√）</p>
+              <p class="mt-2">记线性算子 \(L[y]=y''+p(x)y'+q(x)y\)。由 \(L[y_1]=f(x),\,L[y_2]=f(x)\)，利用线性性质得</p>
+              <p>\[
+L[y_1-y_2]=L[y_1]-L[y_2]=f(x)-f(x)=0.
+\]</p>
+              <p>故 \(y_1-y_2\) 是对应齐次方程的解。</p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <!-- 四、计算题 -->
+  <section id="calc" class="mt-10 space-y-4" style="--accent:#be123c;--accent2:#db2777;--soft:#fff1f2;">
+    <div class="flex items-center justify-between gap-3 rounded-2xl bg-gradient-to-r from-rose-700 via-pink-600 to-fuchsia-600 px-5 py-4 text-white shadow-lg">
+      <h2 class="text-lg font-extrabold sm:text-xl">四、计算题</h2>
+      <span class="sans rounded-full bg-white/15 px-3 py-1 text-xs font-semibold">5 小题 · 每题 7 分 · 共 35 分</span>
+    </div>
+
+    <article class="q-card rounded-2xl border border-slate-200/80 bg-white/85 p-4 shadow-sm backdrop-blur-sm sm:p-6">
+      <div class="flex items-start gap-3">
+        <span class="q-no">16</span>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center justify-between gap-3"><span class="sans text-xs font-semibold" style="color:var(--accent)">计算题</span><span class="score">7 分</span></div>
+          <p class="mt-2 text-[15.5px] leading-8 text-slate-800">求极限
+\[
+\lim_{x\to0}\frac{(1+x)^{\frac1x}-e}{x}.
+\]</p>
+          <details class="solution mt-4 rounded-xl border border-slate-200/90 bg-slate-50/60">
+            <summary class="flex cursor-pointer items-center justify-between gap-3 px-4 py-3 text-sm font-bold" style="color:var(--accent)">
+              <span>查看详细解答</span>
+              <span class="sans flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-500">点击展开<span class="chev">▾</span></span>
+            </summary>
+            <div class="border-t border-dashed border-slate-200 px-4 py-4 text-[15px] leading-8 text-slate-700">
+              <p><span class="font-bold" style="color:var(--accent)">解答：</span></p>
+              <p class="mt-2">化为指数形式：</p>
+              <p>\[
+(1+x)^{\frac1x}
+=\exp\left[\frac{\ln(1+x)}{x}\right].
+\]</p>
+              <p>由泰勒展开</p>
+              <p>\[
+\ln(1+x)=x-\frac{x^2}{2}+\frac{x^3}{3}+o(x^3),
+\]</p>
+              <p>得</p>
+              <p>\[
+\frac{\ln(1+x)}{x}
+=1-\frac{x}{2}+\frac{x^2}{3}+o(x^2).
+\]</p>
+              <p>于是</p>
+              <p>\[
+(1+x)^{\frac1x}
+=e\exp\left(-\frac{x}{2}+\frac{x^2}{3}+o(x^2)\right).
+\]</p>
+              <p>利用 \(e^u=1+u+o(u)\)，有</p>
+              <p>\[
+(1+x)^{\frac1x}
+=e\left[1-\frac{x}{2}+O(x^2)\right].
+\]</p>
+              <p>因此</p>
+              <p>\[
+\lim_{x\to0}\frac{(1+x)^{\frac1x}-e}{x}
+=e\lim_{x\to0}\frac{-\frac{x}{2}+O(x^2)}{x}
+=-\frac e2.
+\]</p>
+              <p>故所求极限为 \(\displaystyle-\frac e2\)。</p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </article>
+
+    <article class="q-card rounded-2xl border border-slate-200/80 bg-white/85 p-4 shadow-sm backdrop-blur-sm sm:p-6">
+      <div class="flex items-start gap-3">
+        <span class="q-no">17</span>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center justify-between gap-3"><span class="sans text-xs font-semibold" style="color:var(--accent)">计算题</span><span class="score">7 分</span></div>
+          <p class="mt-2 text-[15.5px] leading-8 text-slate-800">求不定积分
+\[
+\int e^x\arctan(e^x)\,dx.
+\]</p>
+          <details class="solution mt-4 rounded-xl border border-slate-200/90 bg-slate-50/60">
+            <summary class="flex cursor-pointer items-center justify-between gap-3 px-4 py-3 text-sm font-bold" style="color:var(--accent)">
+              <span>查看详细解答</span>
+              <span class="sans flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-500">点击展开<span class="chev">▾</span></span>
+            </summary>
+            <div class="border-t border-dashed border-slate-200 px-4 py-4 text-[15px] leading-8 text-slate-700">
+              <p><span class="font-bold" style="color:var(--accent)">解答：</span></p>
+              <p class="mt-2">令 \(t=e^x\)，则 \(dt=e^x\,dx\)，原积分化为</p>
+              <p>\[
+\int\arctan t\,dt.
+\]</p>
+              <p>分部积分：</p>
+              <p>\[
+\int\arctan t\,dt
+=t\arctan t-\int\frac{t}{1+t^2}\,dt
+=t\arctan t-\frac12\ln(1+t^2)+C.
+\]</p>
+              <p>代回 \(t=e^x\)，得</p>
+              <p>\[
+\int e^x\arctan(e^x)\,dx
+=e^x\arctan(e^x)-\frac12\ln(1+e^{2x})+C.
+\]</p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </article>
+
+    <article class="q-card rounded-2xl border border-slate-200/80 bg-white/85 p-4 shadow-sm backdrop-blur-sm sm:p-6">
+      <div class="flex items-start gap-3">
+        <span class="q-no">18</span>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center justify-between gap-3"><span class="sans text-xs font-semibold" style="color:var(--accent)">计算题</span><span class="score">7 分</span></div>
+          <p class="mt-2 text-[15.5px] leading-8 text-slate-800">求定积分
+\[
+I=\int_0^{\frac{\pi}{4}}\ln(1+\tan x)\,dx.
+\]</p>
+          <details class="solution mt-4 rounded-xl border border-slate-200/90 bg-slate-50/60">
+            <summary class="flex cursor-pointer items-center justify-between gap-3 px-4 py-3 text-sm font-bold" style="color:var(--accent)">
+              <span>查看详细解答</span>
+              <span class="sans flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-500">点击展开<span class="chev">▾</span></span>
+            </summary>
+            <div class="border-t border-dashed border-slate-200 px-4 py-4 text-[15px] leading-8 text-slate-700">
+              <p><span class="font-bold" style="color:var(--accent)">解答：</span></p>
+              <p class="mt-2">令 \(u=\frac{\pi}{4}-x\)，则 \(dx=-du\)，区间换为 \(\frac{\pi}{4}\to0\)。利用</p>
+              <p>\[
+\tan\left(\frac\pi4-x\right)
+=\frac{1-\tan x}{1+\tan x},
+\]</p>
+              <p>得</p>
+              <p>\[
+1+\tan\left(\frac\pi4-x\right)
+=1+\frac{1-\tan x}{1+\tan x}
+=\frac{2}{1+\tan x}.
+\]</p>
+              <p>所以</p>
+              <p>\[
+I=\int_0^{\frac\pi4}\left[\ln2-\ln(1+\tan x)\right]dx
+=\frac\pi4\ln2-I.
+\]</p>
+              <p>移项得</p>
+              <p>\[
+2I=\frac\pi4\ln2,\qquad I=\frac\pi8\ln2.
+\]</p>
+              <p>故 \(\displaystyle I=\frac{\pi}{8}\ln2\)。</p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </article>
+
+    <article class="q-card rounded-2xl border border-slate-200/80 bg-white/85 p-4 shadow-sm backdrop-blur-sm sm:p-6">
+      <div class="flex items-start gap-3">
+        <span class="q-no">19</span>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center justify-between gap-3"><span class="sans text-xs font-semibold" style="color:var(--accent)">计算题</span><span class="score">7 分</span></div>
+          <p class="mt-2 text-[15.5px] leading-8 text-slate-800">求微分方程
+\[
+y''-4y'+4y=0
+\]
+满足 \(y(0)=1,\ y'(0)=3\) 的特解。</p>
+          <details class="solution mt-4 rounded-xl border border-slate-200/90 bg-slate-50/60">
+            <summary class="flex cursor-pointer items-center justify-between gap-3 px-4 py-3 text-sm font-bold" style="color:var(--accent)">
+              <span>查看详细解答</span>
+              <span class="sans flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-500">点击展开<span class="chev">▾</span></span>
+            </summary>
+            <div class="border-t border-dashed border-slate-200 px-4 py-4 text-[15px] leading-8 text-slate-700">
+              <p><span class="font-bold" style="color:var(--accent)">解答：</span></p>
+              <p class="mt-2">特征方程为</p>
+              <p>\[
+r^2-4r+4=0\quad\Longrightarrow\quad (r-2)^2=0,
+\]</p>
+              <p>得二重特征根 \(r=2\)。故齐次方程通解为</p>
+              <p>\[
+y=(C_1+C_2x)e^{2x}.
+\]</p>
+              <p>由 \(y(0)=1\)，得 \(C_1=1\)。</p>
+              <p>\[
+y'=\left[C_2+2(C_1+C_2x)\right]e^{2x}.
+\]</p>
+              <p>由 \(y'(0)=3\)，得 \(C_2+2C_1=3\)，所以 \(C_2=1\)。</p>
+              <p>因此特解为</p>
+              <p>\[
+y=(1+x)e^{2x}.
+\]</p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </article>
+
+    <article class="q-card rounded-2xl border border-slate-200/80 bg-white/85 p-4 shadow-sm backdrop-blur-sm sm:p-6">
+      <div class="flex items-start gap-3">
+        <span class="q-no">20</span>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center justify-between gap-3"><span class="sans text-xs font-semibold" style="color:var(--accent)">计算题</span><span class="score">7 分</span></div>
+          <p class="mt-2 text-[15.5px] leading-8 text-slate-800">利用伽马函数计算反常积分
+\[
+\int_0^{+\infty}x^2e^{-x^2}\,dx.
+\]</p>
+          <details class="solution mt-4 rounded-xl border border-slate-200/90 bg-slate-50/60">
+            <summary class="flex cursor-pointer items-center justify-between gap-3 px-4 py-3 text-sm font-bold" style="color:var(--accent)">
+              <span>查看详细解答</span>
+              <span class="sans flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-500">点击展开<span class="chev">▾</span></span>
+            </summary>
+            <div class="border-t border-dashed border-slate-200 px-4 py-4 text-[15px] leading-8 text-slate-700">
+              <p><span class="font-bold" style="color:var(--accent)">解答：</span></p>
+              <p class="mt-2">令 \(t=x^2\)，则 \(x=\sqrt t\)，\(dx=\frac{dt}{2\sqrt t}\)，原积分化为</p>
+              <p>\[
+\int_0^{+\infty}x^2e^{-x^2}\,dx
+=\int_0^{+\infty}t\,e^{-t}\frac{dt}{2\sqrt t}
+=\frac12\int_0^{+\infty}t^{\frac12}e^{-t}\,dt.
+\]</p>
+              <p>由伽马函数定义，上式等于</p>
+              <p>\[
+\frac12\Gamma\left(\frac32\right).
+\]</p>
+              <p>利用 \(\Gamma\left(\frac32\right)=\frac12\Gamma\left(\frac12\right)=\frac{\sqrt\pi}{2}\)，得</p>
+              <p>\[
+\frac12\cdot\frac{\sqrt\pi}{2}=\frac{\sqrt\pi}{4}.
+\]</p>
+              <p>故 \(\displaystyle\int_0^{+\infty}x^2e^{-x^2}\,dx=\frac{\sqrt\pi}{4}\)。</p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <!-- 五、应用题 -->
+  <section id="apply" class="mt-10 space-y-4" style="--accent:#0369a1;--accent2:#0ea5e9;--soft:#f0f9ff;">
+    <div class="flex items-center justify-between gap-3 rounded-2xl bg-gradient-to-r from-sky-700 via-blue-600 to-indigo-500 px-5 py-4 text-white shadow-lg">
+      <h2 class="text-lg font-extrabold sm:text-xl">五、应用题</h2>
+      <span class="sans rounded-full bg-white/15 px-3 py-1 text-xs font-semibold">2 小题 · 共 13 分</span>
+    </div>
+
+    <article class="q-card rounded-2xl border border-slate-200/80 bg-white/85 p-4 shadow-sm backdrop-blur-sm sm:p-6">
+      <div class="flex items-start gap-3">
+        <span class="q-no">21</span>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center justify-between gap-3"><span class="sans text-xs font-semibold" style="color:var(--accent)">应用题</span><span class="score">7 分</span></div>
+          <p class="mt-2 text-[15.5px] leading-8 text-slate-800">已知摆线的一拱的参数方程为
+\[
+x=a(t-\sin t),\qquad y=a(1-\cos t),\qquad 0\le t\le2\pi\ (a\gt0).
+\]
+求这一拱绕 \(x\) 轴旋转所成旋转体的体积。</p>
+          <details class="solution mt-4 rounded-xl border border-slate-200/90 bg-slate-50/60">
+            <summary class="flex cursor-pointer items-center justify-between gap-3 px-4 py-3 text-sm font-bold" style="color:var(--accent)">
+              <span>查看详细解答</span>
+              <span class="sans flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-500">点击展开<span class="chev">▾</span></span>
+            </summary>
+            <div class="border-t border-dashed border-slate-200 px-4 py-4 text-[15px] leading-8 text-slate-700">
+              <p><span class="font-bold" style="color:var(--accent)">解答：</span></p>
+              <p class="mt-2">旋转体体积为</p>
+              <p>\[
+V=\pi\int_0^{2\pi a}y^2\,dx.
+\]</p>
+              <p>由参数方程 \(dx=a(1-\cos t)\,dt\)，得</p>
+              <p>\[
+V=\pi\int_0^{2\pi}a^2(1-\cos t)^2\cdot a(1-\cos t)\,dt
+=\pi a^3\int_0^{2\pi}(1-\cos t)^3\,dt.
+\]</p>
+              <p>展开并逐项积分：</p>
+              <p>\[
+(1-\cos t)^3=1-3\cos t+3\cos^2t-\cos^3t.
+\]</p>
+              <p>在 \([0,2\pi]\) 上，</p>
+              <p>\[
+\int_0^{2\pi}1\,dt=2\pi,\qquad
+\int_0^{2\pi}\cos t\,dt=0,
+\]
+\[
+\int_0^{2\pi}\cos^2t\,dt=\pi,\qquad
+\int_0^{2\pi}\cos^3t\,dt=0.
+\]</p>
+              <p>所以</p>
+              <p>\[
+\int_0^{2\pi}(1-\cos t)^3\,dt
+=2\pi+3\pi=5\pi.
+\]</p>
+              <p>因此</p>
+              <p>\[
+V=\pi a^3\cdot5\pi=5\pi^2a^3.
+\]</p>
+              <p>故旋转体体积为 \(\boxed{5\pi^2a^3}\)。</p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </article>
+
+    <article class="q-card rounded-2xl border border-slate-200/80 bg-white/85 p-4 shadow-sm backdrop-blur-sm sm:p-6">
+      <div class="flex items-start gap-3">
+        <span class="q-no">22</span>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center justify-between gap-3"><span class="sans text-xs font-semibold" style="color:var(--accent)">应用题</span><span class="score">6 分</span></div>
+          <p class="mt-2 text-[15.5px] leading-8 text-slate-800">在椭圆
+\[
+\frac{x^2}{a^2}+\frac{y^2}{b^2}=1\quad(a\gt0,b\gt0)
+\]
+的内接矩形中（矩形的边平行于坐标轴），求面积最大的矩形的长、宽及最大面积。</p>
+          <details class="solution mt-4 rounded-xl border border-slate-200/90 bg-slate-50/60">
+            <summary class="flex cursor-pointer items-center justify-between gap-3 px-4 py-3 text-sm font-bold" style="color:var(--accent)">
+              <span>查看详细解答</span>
+              <span class="sans flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-500">点击展开<span class="chev">▾</span></span>
+            </summary>
+            <div class="border-t border-dashed border-slate-200 px-4 py-4 text-[15px] leading-8 text-slate-700">
+              <p><span class="font-bold" style="color:var(--accent)">解答：</span></p>
+              <p class="mt-2">设矩形位于第一象限的顶点为 \((x,y)\)，则</p>
+              <p>\[
+0\lt x\lt a,\qquad
+y=b\sqrt{1-\frac{x^2}{a^2}}.
+\]</p>
+              <p>矩形面积为 \(S=4xy\)，所以</p>
+              <p>\[
+S(x)=4bx\sqrt{1-\frac{x^2}{a^2}}.
+\]</p>
+              <p>令
+\[
+u=\frac{x^2}{a^2}\in(0,1),
+\]
+则</p>
+              <p>\[
+S=4ab\sqrt{u(1-u)}.
+\]</p>
+              <p>当 \(u=\frac12\) 时，\(u(1-u)\) 取得最大值 \(\frac14\)，且 \(x=\frac{a}{\sqrt2}\)，\(y=\frac{b}{\sqrt2}\)。</p>
+              <p>此时矩形面积为</p>
+              <p>\[
+S_{\max}=4\cdot\frac{a}{\sqrt2}\cdot\frac{b}{\sqrt2}
+=2ab.
+\]</p>
+              <p>矩形的长为</p>
+              <p>\[
+2x=\sqrt2\,a,
+\]
+宽为</p>
+              <p>\[
+2y=\sqrt2\,b.
+\]</p>
+              <p>所以最大面积为 \(\boxed{2ab}\)，长、宽分别为 \(\sqrt2a\)、\(\sqrt2b\)。</p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <!-- 六、证明题 -->
+  <section id="proof" class="mt-10 space-y-4" style="--accent:#6d28d9;--accent2:#8b5cf6;--soft:#f5f3ff;">
+    <div class="flex items-center justify-between gap-3 rounded-2xl bg-gradient-to-r from-purple-700 via-violet-600 to-indigo-600 px-5 py-4 text-white shadow-lg">
+      <h2 class="text-lg font-extrabold sm:text-xl">六、证明题</h2>
+      <span class="sans rounded-full bg-white/15 px-3 py-1 text-xs font-semibold">2 小题 · 每题 6 分 · 共 12 分</span>
+    </div>
+
+    <article class="q-card rounded-2xl border border-slate-200/80 bg-white/85 p-4 shadow-sm backdrop-blur-sm sm:p-6">
+      <div class="flex items-start gap-3">
+        <span class="q-no">23</span>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center justify-between gap-3"><span class="sans text-xs font-semibold" style="color:var(--accent)">证明题</span><span class="score">6 分</span></div>
+          <p class="mt-2 text-[15.5px] leading-8 text-slate-800">证明：当 \(x\gt0\) 时，
+\[
+x-\frac{x^2}{2}\lt\ln(1+x)\lt x-\frac{x^2}{2}+\frac{x^3}{3}.
+\]</p>
+          <details class="solution mt-4 rounded-xl border border-slate-200/90 bg-slate-50/60">
+            <summary class="flex cursor-pointer items-center justify-between gap-3 px-4 py-3 text-sm font-bold" style="color:var(--accent)">
+              <span>查看详细解答</span>
+              <span class="sans flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-500">点击展开<span class="chev">▾</span></span>
+            </summary>
+            <div class="border-t border-dashed border-slate-200 px-4 py-4 text-[15px] leading-8 text-slate-700">
+              <p><span class="font-bold" style="color:var(--accent)">证明：</span></p>
+              <p class="mt-2">先证左边。令</p>
+              <p>\[
+f(x)=\ln(1+x)-x+\frac{x^2}{2},\qquad x\ge0.
+\]</p>
+              <p>则</p>
+              <p>\[
+f'(x)=\frac{1}{1+x}-1+x
+=\frac{x^2}{1+x}\gt0\quad(x\gt0),
+\]
+且 \(f(0)=0\)，所以当 \(x\gt0\) 时 \(f(x)\gt0\)，即
+\[
+\ln(1+x)\gt x-\frac{x^2}{2}.
+\]</p>
+              <p>再证右边。令</p>
+              <p>\[
+g(x)=\ln(1+x)-x+\frac{x^2}{2}-\frac{x^3}{3},\qquad x\ge0.
+\]</p>
+              <p>则</p>
+              <p>\[
+g'(x)=\frac{1}{1+x}-1+x-x^2
+=-\frac{x^3}{1+x}\lt0\quad(x\gt0),
+\]
+且 \(g(0)=0\)，所以当 \(x\gt0\) 时 \(g(x)\lt0\)，即
+\[
+\ln(1+x)\lt x-\frac{x^2}{2}+\frac{x^3}{3}.
+\]</p>
+              <p>两式合并即得所证不等式。</p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </article>
+
+    <article class="q-card rounded-2xl border border-slate-200/80 bg-white/85 p-4 shadow-sm backdrop-blur-sm sm:p-6">
+      <div class="flex items-start gap-3">
+        <span class="q-no">24</span>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center justify-between gap-3"><span class="sans text-xs font-semibold" style="color:var(--accent)">证明题</span><span class="score">6 分</span></div>
+          <p class="mt-2 text-[15.5px] leading-8 text-slate-800">设 \(f(x)\) 在 \([0,1]\) 上连续，在 \((0,1)\) 内可导，且 \(f(0)=f(1)=0\)。证明：存在 \(\xi\in(0,1)\)，使得
+\[
+f'(\xi)=2\xi f(\xi).
+\]</p>
+          <details class="solution mt-4 rounded-xl border border-slate-200/90 bg-slate-50/60">
+            <summary class="flex cursor-pointer items-center justify-between gap-3 px-4 py-3 text-sm font-bold" style="color:var(--accent)">
+              <span>查看详细解答</span>
+              <span class="sans flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-500">点击展开<span class="chev">▾</span></span>
+            </summary>
+            <div class="border-t border-dashed border-slate-200 px-4 py-4 text-[15px] leading-8 text-slate-700">
+              <p><span class="font-bold" style="color:var(--accent)">证明：</span></p>
+              <p class="mt-2">构造辅助函数</p>
+              <p>\[
+F(x)=e^{-x^2}f(x),\qquad 0\le x\le1.
+\]</p>
+              <p>则 \(F\) 在 \([0,1]\) 上连续，在 \((0,1)\) 内可导，且</p>
+              <p>\[
+F(0)=e^0f(0)=0,\qquad F(1)=e^{-1}f(1)=0.
+\]</p>
+              <p>由罗尔定理，存在 \(\xi\in(0,1)\)，使 \(F'(\xi)=0\)。而</p>
+              <p>\[
+F'(x)=e^{-x^2}\left[f'(x)-2x f(x)\right].
+\]</p>
+              <p>又 \(e^{-\xi^2}\neq0\)，所以</p>
+              <p>\[
+f'(\xi)-2\xi f(\xi)=0,
+\]
+即
+\[
+f'(\xi)=2\xi f(\xi).
+\]</p>
+              <p>命题得证。</p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <footer class="mt-10 rounded-2xl border border-slate-200/80 bg-white/70 px-5 py-5 text-center text-xs leading-6 text-slate-500 shadow-sm">
+    <p>命题范围：同济大学《高等数学》第八版上册。</p>
+    <p class="mt-1">满分 100 分 · 共 24 题 · 解答可逐题展开或一键展开。</p>
+  </footer>
+</main>
+
+<script>
+  const solutionPanels = document.querySelectorAll('details.solution');
+  function typeset(target) {
+    if (window.MathJax && MathJax.typesetPromise) {
+      return MathJax.typesetPromise(target ? [target] : undefined).catch(function() {});
+    }
+    return Promise.resolve();
+  }
+  function toggleSolutions(open) {
+    solutionPanels.forEach(function(panel) { panel.open = open; });
+    if (open) typeset();
+  }
+  solutionPanels.forEach(function(panel) {
+    panel.addEventListener('toggle', function() {
+      if (panel.open) typeset(panel);
+    });
+  });
+  window.addEventListener('load', function() { typeset(); });
+</script>
+</body>
+</html>

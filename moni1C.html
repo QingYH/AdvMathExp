@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>高等数学（同济第八版上册）期末模拟卷 C｜拔高卷</title>
+<style>
+  :root{
+    --deep-teal:#1f4e44;
+    --deep-teal-2:#285f54;
+    --copper:#b58a34;
+    --copper-2:#d4af5a;
+    --cream:#f5f1e8;
+    --ink:#2b2b2b;
+    --muted:#5a5a5a;
+    --card:#ffffff;
+    --line:#d9d2bf;
+    --choice:#2f6f64;
+    --fill:#8a5a2b;
+    --judge:#6b4f7a;
+    --calc:#2f5f7a;
+    --appl:#7a4524;
+    --proof:#4f6133;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{font-size:16px;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+  body{
+    font-family:"SimSun","STSong","Noto Serif SC",serif;
+    color:var(--ink);
+    background:
+      radial-gradient(circle at 10% 8%, rgba(181,138,52,.12), transparent 26%),
+      radial-gradient(circle at 92% 16%, rgba(31,78,68,.14), transparent 28%),
+      linear-gradient(180deg,#f8f4ec 0%,#f1ebda 48%,#ece4d2 100%);
+    padding:18px;max-width:960px;margin:0 auto;
+    opacity:0;transition:opacity .55s ease;
+  }
+  body.ready{opacity:1}
+  header.paper-header{
+    border:1px solid var(--line);border-radius:14px;
+    background:linear-gradient(135deg,rgba(255,255,255,.97),rgba(245,241,232,.97));
+    box-shadow:0 18px 45px rgba(31,78,68,.13),0 6px 14px rgba(181,138,52,.08);
+    padding:22px 18px 18px;position:relative;overflow:hidden;
+  }
+  header.paper-header::before{
+    content:"";position:absolute;left:0;right:0;top:0;height:6px;
+    background:linear-gradient(90deg,var(--deep-teal),var(--copper),var(--deep-teal));
+  }
+  .header-inner{display:grid;grid-template-columns:1fr auto;gap:14px;align-items:center}
+  h1.paper-title{font-size:23px;color:var(--deep-teal);letter-spacing:1px;line-height:1.5}
+  .subtitle-tag{
+    display:inline-block;margin-left:10px;padding:3px 10px;border-radius:999px;
+    background:linear-gradient(135deg,var(--copper),var(--copper-2));
+    color:#fff;font-size:14px;font-weight:700;letter-spacing:.5px;vertical-align:middle;
+  }
+  .paper-meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .chip{
+    border:1px solid var(--line);background:rgba(255,255,255,.72);color:var(--muted);
+    padding:5px 10px;border-radius:999px;font-size:13.5px;
+  }
+  .chip b{color:var(--deep-teal);margin-right:4px}
+  .header-controls{display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+  .btn{
+    border:none;border-radius:999px;padding:9px 14px;font-size:14px;cursor:pointer;color:#fff;
+    background:linear-gradient(135deg,var(--deep-teal),var(--deep-teal-2));
+    box-shadow:0 8px 18px rgba(31,78,68,.22);transition:background .2s ease;
+  }
+  .btn:hover{background:linear-gradient(135deg,var(--deep-teal-2),var(--copper))}
+  .btn.copper{background:linear-gradient(135deg,var(--copper),var(--copper-2));box-shadow:0 8px 18px rgba(181,138,52,.22)}
+  .btn.copper:hover{background:linear-gradient(135deg,var(--copper-2),var(--deep-teal))}
+
+  .paper-note{
+    margin-top:14px;border-left:4px solid var(--copper);
+    background:rgba(255,255,255,.7);padding:12px 14px;border-radius:8px;
+    color:var(--muted);line-height:1.8;font-size:15px;
+  }
+  .paper-note .note-title{
+    color:var(--deep-teal);font-weight:700;margin-bottom:6px;letter-spacing:.5px;
+  }
+  .chapter-list{
+    list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));
+    gap:4px 18px;
+  }
+  .chapter-list li{padding:2px 0}
+  .chapter-list li span.cn{
+    display:inline-block;min-width:64px;color:var(--copper);font-weight:700;
+  }
+
+  main{margin-top:20px}
+  .section-title{
+    margin:22px 0 12px;padding:10px 14px;border-radius:10px;font-size:18px;color:#fff;
+    letter-spacing:1px;display:flex;align-items:center;gap:10px;
+    box-shadow:0 10px 24px rgba(31,78,68,.14);
+  }
+  .section-title .num{
+    display:inline-flex;align-items:center;justify-content:center;
+    width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.22);font-weight:700;
+  }
+  .section-title.choice{background:linear-gradient(135deg,var(--choice),#255b52)}
+  .section-title.fill{background:linear-gradient(135deg,var(--fill),#6e4420)}
+  .section-title.judge{background:linear-gradient(135deg,var(--judge),#574064)}
+  .section-title.calc{background:linear-gradient(135deg,var(--calc),#254c66)}
+  .section-title.appl{background:linear-gradient(135deg,var(--appl),#5c3218)}
+  .section-title.proof{background:linear-gradient(135deg,var(--proof),#3b4a24)}
+
+  .question{
+    background:var(--card);border:1px solid var(--line);border-radius:12px;
+    padding:14px 16px;margin-bottom:12px;box-shadow:0 10px 24px rgba(31,78,68,.08);
+    position:relative;overflow:hidden;
+  }
+  .question::before{
+    content:"";position:absolute;left:0;top:0;bottom:0;width:5px;
+    background:linear-gradient(180deg,var(--deep-teal),var(--copper));
+  }
+  .q-head{font-weight:700;color:var(--deep-teal);margin-bottom:8px;font-size:16px;line-height:1.9}
+  .tag{
+    display:inline-block;padding:2px 8px;border-radius:999px;font-size:13px;
+    color:#fff;margin-right:8px;vertical-align:middle;
+  }
+  .tag-choice{background:var(--choice)}
+  .tag-fill{background:var(--fill)}
+  .tag-judge{background:var(--judge)}
+  .tag-calc{background:var(--calc)}
+  .tag-appl{background:var(--appl)}
+  .tag-proof{background:var(--proof)}
+  .q-body{line-height:1.9;font-size:16px}
+  .options{margin-top:6px}
+  .options div{margin-bottom:4px}
+
+  .ans-wrap{margin-top:10px}
+  .ans-btn{
+    border:none;border-radius:999px;padding:7px 13px;font-size:14px;color:#fff;
+    background:linear-gradient(135deg,var(--deep-teal),var(--copper));cursor:pointer;
+    box-shadow:0 8px 18px rgba(31,78,68,.16);
+  }
+  .ans-btn:hover{filter:brightness(1.05)}
+  .ans-content{
+    margin-top:9px;padding:12px 14px;border-radius:10px;display:none;
+    background:linear-gradient(135deg,rgba(245,241,232,.96),rgba(236,228,210,.96));
+    border:1px solid var(--line);line-height:1.9;font-size:15px;
+  }
+  .ans-content h4{color:var(--deep-teal);margin:10px 0 6px;font-size:15px}
+  .ans-content h4:first-child{margin-top:0}
+  .tip{
+    margin-top:9px;padding:8px 10px;border-left:4px solid var(--copper);
+    background:rgba(255,255,255,.75);border-radius:8px;color:var(--muted);font-size:14.5px;
+  }
+  table.mini{width:100%;border-collapse:collapse;margin:8px 0;font-size:14px}
+  table.mini th,table.mini td{border:1px solid var(--line);padding:6px 8px;text-align:left}
+  table.mini th{background:rgba(31,78,68,.08);color:var(--deep-teal)}
+
+  .scoreboard{
+    margin-top:18px;border:1px solid var(--line);border-radius:12px;
+    background:rgba(255,255,255,.7);padding:12px 14px;
+    display:grid;grid-template-columns:repeat(3,1fr);gap:8px;
+  }
+  .scoreboard .cell{
+    padding:8px;border-radius:8px;text-align:center;
+    background:rgba(255,255,255,.75);border:1px solid var(--line);
+  }
+  .scoreboard .cell b{display:block;color:var(--deep-teal);font-size:17px;margin-bottom:2px}
+  .scoreboard .cell span{color:var(--muted);font-size:13px}
+
+  footer{margin-top:24px;text-align:center;color:var(--muted);font-size:13.5px;padding-bottom:12px;line-height:1.8}
+
+  @media (max-width:720px){
+    body{padding:13px}
+    .header-inner{grid-template-columns:1fr}
+    .header-controls{align-items:flex-start;flex-direction:row;flex-wrap:wrap}
+    h1.paper-title{font-size:20px}
+    .section-title{font-size:16px}
+    .question{padding:12px 13px 12px 15px}
+    .scoreboard{grid-template-columns:repeat(2,1fr)}
+  }
+  @media (max-width:480px){
+    .scoreboard{grid-template-columns:1fr}
+    .chapter-list{grid-template-columns:1fr}
+  }
+  @media print{
+    body{background:#fff;padding:10px;opacity:1}
+    .btn,.ans-btn{display:none}
+    .ans-content{display:block !important}
+    .question{break-inside:avoid;box-shadow:none}
+  }
+</style>
+<script>
+window.MathJax = {
+  tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},
+  chtml:{scale:1,minScale:.65}
+};
+(function(){
+  var shown=false;
+  function show(){ if(shown) return; shown=true; document.body.classList.add('ready'); }
+  var t0=Date.now();
+  (function poll(){
+    if(shown) return;
+    var typed = window.MathJax && MathJax.typesetPromise &&
+                document.querySelectorAll('mjx-container').length>0;
+    if(typed){
+      var fin=function(){ setTimeout(show,120); };
+      var p=(document.fonts&&document.fonts.ready)?document.fonts.ready:Promise.resolve();
+      p.then(fin,fin);
+      setTimeout(fin,700);
+      return;
+    }
+    if(Date.now()-t0>4500){ show(); return; }
+    setTimeout(poll,100);
+  })();
+})();
+function toggleAns(id){
+  var el=document.getElementById(id);
+  if(!el) return;
+  el.style.display = el.style.display==='block' ? 'none' : 'block';
+  if(el.style.display==='block' && window.MathJax && MathJax.typesetPromise){
+    MathJax.typesetPromise([el]).catch(function(){});
+  }
+}
+function toggleAll(show){
+  document.querySelectorAll('.ans-content').forEach(function(el){
+    el.style.display = show ? 'block' : 'none';
+  });
+  if(show && window.MathJax && MathJax.typesetPromise){ MathJax.typesetPromise().catch(function(){}); }
+}
+</script>
+<script src="https://fastly.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+</head>
+<body>
+
+<header class="paper-header">
+  <div class="header-inner">
+    <div>
+      <h1 class="paper-title">高等数学（同济第八版上册）期末模拟试卷<span class="subtitle-tag">C 卷 · 拔高</span></h1>
+      <div class="paper-meta">
+        <span class="chip"><b>满分</b>100 分</span>
+        <span class="chip"><b>时长</b>120 分钟</span>
+        <span class="chip"><b>题量</b>24 题</span>
+        <span class="chip"><b>难度</b>较难</span>
+      </div>
+    </div>
+    <div class="header-controls">
+      <button class="btn" onclick="toggleAll(true)">展开全部解答</button>
+      <button class="btn copper" onclick="toggleAll(false)">收起全部解答</button>
+    </div>
+  </div>
+
+  <div class="paper-note">
+    <div class="note-title">考核范围（各章主题）</div>
+    <ul class="chapter-list">
+      <li><span class="cn">第一章</span>函数与极限</li>
+      <li><span class="cn">第二章</span>导数与微分</li>
+      <li><span class="cn">第三章</span>微分中值定理与导数的应用</li>
+      <li><span class="cn">第四章</span>不定积分</li>
+      <li><span class="cn">第五章</span>定积分</li>
+      <li><span class="cn">第六章</span>定积分的应用</li>
+      <li><span class="cn">第七章</span>微分方程</li>
+    </ul>
+  </div>
+</header>
+
+<main>
+
+<!-- ================= 选择题 ================= -->
+<section>
+  <h2 class="section-title choice"><span class="num">一</span>选择题（每小题 3 分，共 15 分）</h2>
+
+  <div class="question">
+    <div class="q-head"><span class="tag tag-choice">第 1 题</span>设 \(f(x)\) 在 \(x=0\) 的某邻域内二阶可导，且
+      \[
+      \lim_{x\to 0}\frac{f(x)-x}{x^{2}}=2,
+      \]
+      则（　　）</div>
+    <div class="q-body">
+      <div class="options">
+        <div>A. \(x=0\) 是 \(f(x)\) 的极小值点</div>
+        <div>B. \(x=0\) 是 \(f(x)\) 的极大值点</div>
+        <div>C. \((0,f(0))\) 是曲线 \(y=f(x)\) 的拐点</div>
+        <div>D. 既不能判定 \(x=0\) 为极值点，也不能判定 \((0,f(0))\) 为拐点</div>
+      </div>
+    </div>
+    <div class="ans-wrap">
+      <button class="ans-btn" onclick="toggleAns('a1')">查看详细解答</button>
+      <div class="ans-content" id="a1">
+        <h4>解析</h4>
+        由极限与无穷小的关系，
+        \[
+        f(x)-x=2x^{2}+o(x^{2}),\qquad\text{即}\quad f(x)=x+2x^{2}+o(x^{2}).
+        \]
+        于是 \(f(0)=0\)，且
+        \[
+        f'(0)=\lim_{x\to0}\frac{f(x)-f(0)}{x-0}=\lim_{x\to0}\left(1+2x+o(x)\right)=1\neq 0 .
+        \]
+        一阶导数不为零，故 \(x=0\) 不是极值点。<br>
+        题目只给出 \(f(x)-x\) 与 \(x^{2}\) 的比值极限（即 \(f''(0)=4\) 这一信息在 \(f''\) 连续的假设下才成立），并不能保证 \(f''(x)\) 在 \(0\) 的两侧变号，因此不能断定 \((0,f(0))\) 是拐点。
+        <h4>结论</h4>选 <b>D</b>。
+        <div class="tip">要点：极值判定的第一层是「一阶导数为零」；本题 \(f'(0)=1\)，判定在此步就结束，不必再纠缠二阶导数。</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="question">
+    <div class="q-head"><span class="tag tag-choice">第 2 题</span>关于 Γ 函数 \(\displaystyle \Gamma(s)=\int_{0}^{+\infty}x^{s-1}\mathrm{e}^{-x}\,\mathrm{d}x\)，下列命题正确的是（　　）</div>
+    <div class="q-body">
+      <div class="options">
+        <div>A. \(\Gamma(s)\) 在 \(s\le 0\) 时收敛</div>
+        <div>B. \(\displaystyle \Gamma\left(\tfrac12\right)=\sqrt{\pi}\)</div>
+        <div>C. 对任意正整数 \(n\)，有 \(\Gamma(n)=n!\)</div>
+        <div>D. \(\Gamma(s-1)=s\Gamma(s)\)</div>
+      </div>
+    </div>
+    <div class="ans-wrap">
+      <button class="ans-btn" onclick="toggleAns('a2')">查看详细解答</button>
+      <div class="ans-content" id="a2">
+        <h4>解析</h4>
+        ① Γ 函数在 \(s>0\) 时收敛，\(s\le0\) 时发散，故 A 错；<br>
+        ② 由分部积分得递推公式 \(\Gamma(s+1)=s\Gamma(s)\)，故 D 的写法方向错误；<br>
+        ③ 结合 \(\Gamma(1)=1\) 递推得 \(\Gamma(n+1)=n!\)，而 \(\Gamma(n)=(n-1)!\)，故 C 错；<br>
+        ④ 由 \(\Gamma\left(\tfrac12\right)=2\displaystyle\int_{0}^{+\infty}\mathrm{e}^{-t^{2}}\mathrm{d}t=\sqrt{\pi}\)（令 \(x=t^{2}\)）知 B 正确。
+        <h4>结论</h4>选 <b>B</b>。
+        <div class="tip">易错：\(\Gamma(n+1)=n!\) 而不是 \(\Gamma(n)=n!\)；递推式是「升一阶乘一次」，方向不能颠倒。</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="question">
+    <div class="q-head"><span class="tag tag-choice">第 3 题</span>设 \(f(x)\) 在 \([a,b]\) 上连续，在 \((a,b)\) 内可导，且在 \((a,b)\) 内只有一个驻点 \(x_{0}\)，\(f(x_{0})\) 是极大值，则（　　）</div>
+    <div class="q-body">
+      <div class="options">
+        <div>A. \(f(x_{0})\) 必是 \([a,b]\) 上的最大值</div>
+        <div>B. \(f(x_{0})\) 必不是 \([a,b]\) 上的最小值</div>
+        <div>C. 必有 \(f(a)&lt;f(x_{0})\) 且 \(f(b)&lt;f(x_{0})\)</div>
+        <div>D. \(f(x_{0})\) 不一定是 \([a,b]\) 上的最大值</div>
+      </div>
+    </div>
+    <div class="ans-wrap">
+      <button class="ans-btn" onclick="toggleAns('a3')">查看详细解答</button>
+      <div class="ans-content" id="a3">
+        <h4>解析</h4>
+        闭区间上连续函数的最大值只可能在内部极值点或端点取得。内部只有一个极大值点，并不能排除端点函数值更大。例如在 \([-1,1]\) 上取
+        \[
+        f(x)=-x^{4}+2x^{2},
+        \]
+        则 \(f'=4x(1-x^{2})\)，在 \((-1,1)\) 内只有驻点 \(x=0\)（其余驻点 \(x=\pm1\) 在端点），\(f(0)=0\) 为极大值，但 \(f(\pm1)=1>f(0)\)，最大值在端点取得。故 A、C 均错，B 亦无从保证，D 正确。
+        <h4>结论</h4>选 <b>D</b>。
+        <div class="tip">口诀：「唯一驻点＋极大」只保证局部最大，最值必须与端点值比较。</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="question">
+    <div class="q-head"><span class="tag tag-choice">第 4 题</span>若反常积分 \(\displaystyle \int_{1}^{+\infty}\frac{\sqrt{x}\arctan x}{x^{\alpha}}\,\mathrm{d}x\) 收敛，则 \(\alpha\) 的取值范围是（　　）</div>
+    <div class="q-body">
+      <div class="options">
+        <div>A. \(\alpha&gt;2\)</div>
+        <div>B. \(\displaystyle \alpha&gt;\frac{3}{2}\)</div>
+        <div>C. \(\alpha&gt;1\)</div>
+        <div>D. \(\alpha&lt;2\)</div>
+      </div>
+    </div>
+    <div class="ans-wrap">
+      <button class="ans-btn" onclick="toggleAns('a4')">查看详细解答</button>
+      <div class="ans-content" id="a4">
+        <h4>解析</h4>
+        当 \(x\to+\infty\) 时 \(\arctan x\to\dfrac{\pi}{2}\)，故被积函数与
+        \[
+        \frac{\pi}{2}\cdot\frac{x^{1/2}}{x^{\alpha}}=\frac{\pi}{2}\,x^{\frac12-\alpha}
+        \]
+        同阶。而 \(\displaystyle\int_{1}^{+\infty}x^{p}\mathrm{d}x\) 收敛当且仅当 \(p&lt;-1\)，于是
+        \[
+        \frac12-\alpha&lt;-1\quad\Longleftrightarrow\quad \alpha&gt;\frac32 .
+        \]
+        <h4>结论</h4>选 <b>B</b>。
+        <div class="tip">方法：无穷区间上的反常积分先做「等价无穷大比较」，把有界因子（如 \(\arctan x\)）分离出去，指数判断即可。</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="question">
+    <div class="q-head"><span class="tag tag-choice">第 5 题</span>关于曲线 \(y=x\mathrm{e}^{-2x}\)，下列说法正确的是（　　）</div>
+    <div class="q-body">
+      <div class="options">
+        <div>A. 只有一个拐点 \(x=1\)，且极大值也在 \(x=1\) 处取得</div>
+        <div>B. 在 \(x&gt;1\) 时为凹弧，在 \(x&lt;1\) 时为凸弧</div>
+        <div>C. 没有拐点</div>
+        <div>D. 在 \(\displaystyle x=\frac12\) 处取得极大值，拐点横坐标为 \(x=1\)</div>
+      </div>
+    </div>
+    <div class="ans-wrap">
+      <button class="ans-btn" onclick="toggleAns('a5')">查看详细解答</button>
+      <div class="ans-content" id="a5">
+        <h4>解析</h4>
+        \[
+        y'=\mathrm{e}^{-2x}-2x\mathrm{e}^{-2x}=\mathrm{e}^{-2x}(1-2x),
+        \]
+        令 \(y'=0\) 得驻点 \(x=\dfrac12\)；\(x&lt;\dfrac12\) 时 \(y'&gt;0\)，\(x&gt;\dfrac12\) 时 \(y'&lt;0\)，故 \(x=\dfrac12\) 为极大值点。<br>
+        再求
+        \[
+        y''=-2\mathrm{e}^{-2x}(1-2x)-2\mathrm{e}^{-2x}=\mathrm{e}^{-2x}(4x-4),
+        \]
+        令 \(y''=0\) 得 \(x=1\)。\(x&lt;1\) 时 \(y''&lt;0\)（凸），\(x&gt;1\) 时 \(y''&gt;0\)（凹），故 \(x=1\) 是拐点横坐标。
+        <h4>结论</h4>选 <b>D</b>。
+        <div class="tip">极值点与拐点是两个独立概念，本题一个在 \(x=\frac12\)、一个在 \(x=1\)，选项 A 正是把两者混为一谈的干扰项。</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 填空题 ================= -->
+<section>
+  <h2 class="section-title fill"><span class="num">二</span>填空题（每小题 3 分，共 15 分）</h2>
+
+  <div class="question">
+    <div class="q-head"><span class="tag tag-fill">第 6 题</span>\(\displaystyle \lim_{x\to 0^{+}}\frac{\int_{0}^{x^{2}}\sin\sqrt{t}\,\mathrm{d}t}{x^{3}}=\)<u>　　　　　　</u>。</div>
+    <div class="ans-wrap">
+      <button class="ans-btn" onclick="toggleAns('b6')">查看详细解答</button>
+      <div class="ans-content" id="b6">
+        <h4>解析</h4>
+        为 \(\dfrac00\) 型，由洛必达法则及变上限积分求导（上限为 \(x^{2}\)，需乘 \(2x\)）：
+        \[
+        \lim_{x\to0^{+}}\frac{\int_{0}^{x^{2}}\sin\sqrt{t}\,\mathrm{d}t}{x^{3}}
+        =\lim_{x\to0^{+}}\frac{\sin x\cdot 2x}{3x^{2}}
+        =\lim_{x\to0^{+}}\frac{2x^{2}}{3x^{2}}=\frac23 .
+        \]
+        <h4>答案</h4>\(\displaystyle \frac23\)
+      </div>
+    </div>
+  </div>
+
+  <div class="question">
+    <div class="q-head"><span class="tag tag-fill">第 7 题</span>\(\displaystyle \Gamma\left(\frac52\right)=\)<u>　　　　　　</u>（用 \(\sqrt{\pi}\) 表示）。</div>
+    <div class="ans-wrap">
+      <button class="ans-btn" onclick="toggleAns('b7')">查看详细解答</button>
+      <div class="ans-content" id="b7">
+        <h4>解析</h4>
+        连续两次使用 \(\Gamma(s+1)=s\Gamma(s)\)，并利用 \(\Gamma\left(\tfrac12\right)=\sqrt{\pi}\)：
+        \[
+        \Gamma\left(\frac52\right)=\frac32\Gamma\left(\frac32\right)
+        =\frac32\cdot\frac12\Gamma\left(\frac12\right)
+        =\frac34\sqrt{\pi}.
+        \]
+        <h4>答案</h4>\(\displaystyle \frac34\sqrt{\pi}\)
+      </div>
+    </div>
+  </div>
+
+  <div class="question">
+    <div class="q-head"><span class="tag tag-fill">第 8 题</span>函数 \(y=x^{2}\ln x\) 在 \((0,+\infty)\) 内的最小值为<u>　　　　　　</u>。</div>
+    <div class="ans-wrap">
+      <button class="ans-btn" onclick="toggleAns('b8')">查看详细解答</button>
+      <div class="ans-content" id="b8">
+        <h4>解析</h4>
+        \[
+        y'=2x\ln x+x=x(2\ln x+1),
+        \]
+        令 \(y'=0\) 得唯一驻点 \(x=\mathrm{e}^{-1/2}\)。又
+        \[
+        y''=2\ln x+3,\qquad y''\left(\mathrm{e}^{-1/2}\right)=2&gt;0,
+        \]
+        故该点为极小值点；结合 \(x\to0^{+}\) 时 \(y\to0\)、\(x\to+\infty\) 时 \(y\to+\infty\)，它是全局最小值点。代入得
+        \[
+        y_{\min}=\mathrm{e}^{-1}\cdot\left(-\frac12\right)=-\frac{1}{2\mathrm{e}} .
+        \]
+        <h4>答案</h4>\(\displaystyle -\frac{1}{2\mathrm{e}}\)
+      </div>
+    </div>
+  </div>
+
+  <div class="question">
+    <div class="q-head"><span class="tag tag-fill">第 9 题</span>\(\displaystyle \int\frac{\mathrm{d}x}{\mathrm{e}^{x/2}+\mathrm{e}^{x}}=\)<u>　　　　　　　　</u>。</div>
+    <div class="ans-wrap">
+      <button class="ans-btn" onclick="toggleAns('b9')">查看详细解答</button>
+      <div class="ans-content" id="b9">
+        <h4>解析</h4>
+        令 \(t=\mathrm{e}^{x/2}\)，则 \(x=2\ln t\)，\(\mathrm{d}x=\dfrac{2}{t}\mathrm{d}t\)，且 \(\mathrm{e}^{x}=t^{2}\)：
+        \[
+        \int\frac{\mathrm{d}x}{\mathrm{e}^{x/2}+\mathrm{e}^{x}}
+        =\int\frac{1}{t+t^{2}}\cdot\frac{2}{t}\,\mathrm{d}t
+        =2\int\frac{\mathrm{d}t}{t^{2}(1+t)} .
+        \]
+        部分分式分解
+        \[
+        \frac{1}{t^{2}(1+t)}=-\frac1t+\frac{1}{t^{2}}+\frac{1}{1+t},
+        \]
+        故
+        \[
+        2\left[-\ln t-\frac1t+\ln(1+t)\right]+C
+        =-x-2\mathrm{e}^{-x/2}+2\ln\left(1+\mathrm{e}^{x/2}\right)+C .
+        \]
+        <h4>答案</h4>\(\displaystyle -x-2\mathrm{e}^{-x/2}+2\ln\left(1+\mathrm{e}^{x/2}\right)+C\)
+        <div class="tip">验算：对结果求导得 \(-1+\mathrm{e}^{-x/2}+\dfrac{\mathrm{e}^{x/2}}{1+\mathrm{e}^{x/2}}=\dfrac{1}{\mathrm{e}^{x/2}+\mathrm{e}^{x}}\)。</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="question">
+    <div class="q-head"><span class="tag tag-fill">第 10 题</span>微分方程 \(y'-2xy=\mathrm{e}^{x^{2}}\) 的通解为<u>　　　　　　</u>。</div>
+    <div class="ans-wrap">
+      <button class="ans-btn" onclick="toggleAns('b10')">查看详细解答</button>
+      <div class="ans-content" id="b10">
+        <h4>解析</h4>
+        这是一阶线性非齐次方程，\(P(x)=-2x\)，积分因子
+        \[
+        \mu(x)=\mathrm{e}^{\int P\mathrm{d}x}=\mathrm{e}^{-x^{2}} .
+        \]
+        两边相乘得
+        \[
+        \left(y\mathrm{e}^{-x^{2}}\right)'=\mathrm{e}^{-x^{2}}\cdot\mathrm{e}^{x^{2}}=1,
+        \]
+        积分得 \(y\mathrm{e}^{-x^{2}}=x+C\)，故
+        \[
+        y=(x+C)\mathrm{e}^{x^{2}} .
+        \]
+        <h4>答案</h4>\(\displaystyle y=(x+C)\mathrm{e}^{x^{2}}\)（\(C\) 为任意常数）
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 判断题 ================= -->
+<section>
+  <h2 class="section-title judge"><span class="num">三</span>判断题（每小题 2 分，共 10 分；正确画「√」，错误画「×」）</h2>
+
+  <div class="question">
+    <div class="q-head"><span class="tag tag-judge">第 11 题</span>若 \(f'(x_{0})=0\)，则 \(f(x)\) 在 \(x_{0}\) 处一定取得极值。（　　）</div>
+    <div class="ans-wrap">
+      <button class="ans-btn" onclick="toggleAns('j11')">查看详细解答</button>
+      <div class="ans-content" id="j11">
+        <h4>解析</h4>
+        \(f'(x_{0})=0\) 只是极值的<b>必要</b>条件。反例：\(f(x)=x^{3}\)，\(f'(0)=0\)，但 \(f\) 在 \(x=0\) 两侧都单调递增，不取极值。
+        <h4>结论</h4>×
+      </div>
+    </div>
+  </div>
+
+  <div class="question">
+    <div class="q-head"><span class="tag tag-judge">第 12 题</span>闭区间上连续函数的最大值，必在某内部极值点处或端点处取得。（　　）</div>
+    <div class="ans-wrap">
+      <button class="ans-btn" onclick="toggleAns('j12')">查看详细解答</button>
+      <div class="ans-content" id="j12">
+        <h4>解析</h4>
+        由最值定理，最大值点 \(x_{0}\in[a,b]\) 存在。若 \(x_{0}\) 为内点，则它必是极大值点（且在不可导点处也可能取到）；否则 \(x_{0}\) 为端点。故命题正确。
+        <h4>结论</h4>√
+        <div class="tip">补充：使上式成立的「内部点」不一定是驻点，也可能是导数不存在的点，这正是求最值时要把「驻点 + 不可导点 + 端点」一起比较的原因。</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="question">
+    <div class="q-head"><span class="tag tag-judge">第 13 题</span>Γ 函数 \(\Gamma(s)\) 对一切实数 \(s\) 都有定义。（　　）</div>
+    <div class="ans-wrap">
+      <button class="ans-btn" onclick="toggleAns('j13')">查看详细解答</button>
+      <div class="ans-content" id="j13">
+        <h4>解析</h4>
+        定义中的反常积分仅在 \(s&gt;0\) 时收敛（\(x\to0^{+}\) 端要求 \(s-1&gt;-1\)）。\(s\le0\) 时积分发散，需借助递推式作解析延拓才能讨论，本课程范围内无定义。
+        <h4>结论</h4>×
+      </div>
+    </div>
+  </div>
+
+  <div class="question">
+    <div class="q-head"><span class="tag tag-judge">第 14 题</span>若 \(\displaystyle\int_{a}^{b}f(x)\mathrm{d}x&gt;0\)（\(f\) 连续），则在 \([a,b]\) 上必有 \(f(x)&gt;0\)。（　　）</div>
+    <div class="ans-wrap">
+      <button class="ans-btn" onclick="toggleAns('j14')">查看详细解答</button>
+      <div class="ans-content" id="j14">
+        <h4>解析</h4>
+        定积分是「带符号的面积」，正负部分可相互抵消。反例：\(f(x)=x\) 在 \([-1,2]\) 上连续，
+        \[
+        \int_{-1}^{2}x\,\mathrm{d}x=\frac{4-1}{2}=\frac32&gt;0,
+        \]
+        但在 \([-1,0)\) 上 \(f(x)&lt;0\)。
+        <h4>结论</h4>×
+        <div class="tip">正确命题应是：若 \(f\) 连续、\(f\geqslant0\) 且 \(\int_a^b f&gt;0\)，则 \(f\) 在 \([a,b]\) 上不恒为零。</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="question">
+    <div class="q-head"><span class="tag tag-judge">第 15 题</span>若可导函数在区间内部只有一个极小值点，则该点必是该区间上的最小值点。（　　）</div>
+    <div class="ans-wrap">
+      <button class="ans-btn" onclick="toggleAns('j15')">查看详细解答</button>
+      <div class="ans-content" id="j15">
+        <h4>解析</h4>
+        反例：\(f(x)=x^{3}-3x\) 在 \((-3,3)\) 内只有极小值点 \(x=1\)，\(f(1)=-2\)；但当 \(x\to-3^{+}\) 时 \(f(x)\to-18&lt;-2\)，故 \(f(1)\) 不是最小值。该结论只在「区间有界且函数连续、或极小值唯一且两端函数值更大」等附加条件下才成立。
+        <h4>结论</h4>×
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 计算题 ================= -->
+<section>
+  <h2 class="section-title calc"><span class="num">四</span>计算题（每小题 7 分，共 35 分）</h2>
+
+  <div class="question">
+    <div class="q-head"><span class="tag tag-calc">第 16 题</span>（7 分）求极限
+      \[
+      \lim_{x\to+\infty}\left(x-x^{2}\ln\left(1+\frac1x\right)\right).
+      \]</div>
+    <div class="ans-wrap">
+      <button class="ans-btn" onclick="toggleAns('d16')">查看详细解答</button>
+      <div class="ans-content" id="d16">
+        <h4>解析</h4>
+        令 \(t=\dfrac1x\)，则 \(x\to+\infty\) 时 \(t\to0^{+}\)，且原式化为
+        \[
+        \lim_{t\to0^{+}}\left(\frac1t-\frac{1}{t^{2}}\ln(1+t)\right)
+        =\lim_{t\to0^{+}}\frac{t-\ln(1+t)}{t^{2}} .
+        \]
+        由泰勒公式 \(\ln(1+t)=t-\dfrac{t^{2}}{2}+o(t^{2})\)，得
+        \[
+        t-\ln(1+t)=\frac{t^{2}}{2}+o(t^{2}),
+        \]
+        故
+        \[
+        \lim_{t\to0^{+}}\frac{\frac{t^{2}}{2}+o(t^{2})}{t^{2}}=\frac12 .
+        \]
+        <h4>答案</h4>\(\displaystyle \frac12\)
+        <div class="tip">评分要点：换元（2 分）、泰勒展开到二阶（2 分）、化简求值（3 分）。</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="question">
+    <div class="q-head"><span class="tag tag-calc">第 17 题</span>（7 分）设 \(y=y(x)\) 由方程
+      \[
+      y^{3}+3xy+x^{3}=1
+      \]
+      确定，求 \(y'(0)\)，并写出曲线在该点处的切线方程。</div>
+    <div class="ans-wrap">
+      <button class="ans-btn" onclick="toggleAns('d17')">查看详细解答</button>
+      <div class="ans-content" id="d17">
+        <h4>解析</h4>
+        令 \(x=0\)，得 \(y^{3}=1\)，故 \(y(0)=1\)。<br>
+        两边对 \(x\) 求导（注意 \(y\) 是 \(x\) 的函数）：
+        \[
+        3y^{2}y'+3y+3xy'+3x^{2}=0 .
+        \]
+        代入 \(x=0,\ y=1\)：
+        \[
+        3y'(0)+3=0\quad\Longrightarrow\quad y'(0)=-1 .
+        \]
+        于是切线方程为
+        \[
+        y-1=-1\cdot(x-0),\qquad\text{即}\quad x+y-1=0 .
+        \]
+        <h4>答案</h4>\(y'(0)=-1\)；切线方程 \(x+y-1=0\)。
+        <div class="tip">评分要点：求 \(y(0)\)（2 分）、隐函数求导（2 分）、代入求 \(y'(0)\)（2 分）、写出切线方程（1 分）。</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="question">
+    <div class="q-head"><span class="tag tag-calc">第 18 题</span>（7 分）计算不定积分
+      \[
+      \int x^{2}\mathrm{e}^{-x}\,\mathrm{d}x .
+      \]</div>
+    <div class="ans-wrap">
+      <button class="ans-btn" onclick="toggleAns('d18')">查看详细解答</button>
+      <div class="ans-content" id="d18">
+        <h4>解析</h4>
+        连续两次分部积分。第一次取 \(u=x^{2},\ \mathrm{d}v=\mathrm{e}^{-x}\mathrm{d}x\)：
+        \[
+        \int x^{2}\mathrm{e}^{-x}\mathrm{d}x=-x^{2}\mathrm{e}^{-x}+2\int x\mathrm{e}^{-x}\mathrm{d}x .
+        \]
+        第二次取 \(u=x,\ \mathrm{d}v=\mathrm{e}^{-x}\mathrm{d}x\)：
+        \[
+        \int x\mathrm{e}^{-x}\mathrm{d}x=-x\mathrm{e}^{-x}+\int \mathrm{e}^{-x}\mathrm{d}x
+        =-x\mathrm{e}^{-x}-\mathrm{e}^{-x}.
+        \]
+        代回得
+        \[
+        \int x^{2}\mathrm{e}^{-x}\mathrm{d}x=-x^{2}\mathrm{e}^{-x}-2x\mathrm{e}^{-x}-2\mathrm{e}^{-x}+C
+        =-\mathrm{e}^{-x}\left(x^{2}+2x+2\right)+C .
+        \]
+        <h4>答案</h4>\(\displaystyle -\mathrm{e}^{-x}\left(x^{2}+2x+2\right)+C\)
+        <div class="tip">规律：\(\displaystyle\int x^{n}\mathrm{e}^{-x}\mathrm{d}x=-\mathrm{e}^{-x}\sum_{k=0}^{n}\frac{n!}{(n-k)!}x^{n-k}+C\)，本题 \(n=2\) 时即 \(-e^{-x}(x^{2}+2x+2)\)。</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="question">
+    <div class="q-head"><span class="tag tag-calc">第 19 题</span>（7 分）计算定积分
+      \[
+      \int_{0}^{\frac{\pi}{2}}\frac{\sin x}{\sin x+\cos x}\,\mathrm{d}x .
+      \]</div>
+    <div class="ans-wrap">
+      <button class="ans-btn" onclick="toggleAns('d19')">查看详细解答</button>
+      <div class="ans-content" id="d19">
+        <h4>解析</h4>
+        记 \(I=\displaystyle\int_{0}^{\frac{\pi}{2}}\frac{\sin x}{\sin x+\cos x}\mathrm{d}x\)。作代换 \(x=\dfrac{\pi}{2}-t\)，利用「区间再现」公式：
+        \[
+        I=\int_{0}^{\frac{\pi}{2}}\frac{\cos t}{\cos t+\sin t}\,\mathrm{d}t
+        =\int_{0}^{\frac{\pi}{2}}\frac{\cos x}{\sin x+\cos x}\,\mathrm{d}x .
+        \]
+        两式相加：
+        \[
+        2I=\int_{0}^{\frac{\pi}{2}}\frac{\sin x+\cos x}{\sin x+\cos x}\mathrm{d}x
+        =\int_{0}^{\frac{\pi}{2}}\mathrm{d}x=\frac{\pi}{2},
+        \]
+        故 \(I=\dfrac{\pi}{4}\)。
+        <h4>答案</h4>\(\displaystyle \frac{\pi}{4}\)
+        <div class="tip">也可用万能代换 \(t=\tan\dfrac{x}{2}\)：被积函数化为 \(\dfrac{2t}{1+2t-t^{2}}\)，计算量明显更大，说明区间再现的优势。</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="question">
+    <div class="q-head"><span class="tag tag-calc">第 20 题</span>（7 分）判别反常积分
+      \[
+      \int_{0}^{+\infty}x^{3}\mathrm{e}^{-x}\,\mathrm{d}x
+      \]
+      的敛散性；若收敛，求其值。</div>
+    <div class="ans-wrap">
+      <button class="ans-btn" onclick="toggleAns('d20')">查看详细解答</button>
+      <div class="ans-content" id="d20">
+        <h4>解析</h4>
+        被积函数在 \([0,+\infty)\) 上非负连续，仅 \(+\infty\) 端为瑕点。取比较函数 \(x^{3}\mathrm{e}^{-x}\leqslant C x^{-2}\)（当 \(x\) 充分大时成立，因 \(\mathrm{e}^{-x}\) 比任何幂函数衰减更快），故积分收敛。<br>
+        按 Γ 函数定义
+        \[
+        \int_{0}^{+\infty}x^{3}\mathrm{e}^{-x}\mathrm{d}x=\int_{0}^{+\infty}x^{4-1}\mathrm{e}^{-x}\mathrm{d}x=\Gamma(4)=3!=6 .
+        \]
+        也可直接分部积分三次验证：
+        \[
+        \int_{0}^{+\infty}x^{3}\mathrm{e}^{-x}\mathrm{d}x
+        =3\int_{0}^{+\infty}x^{2}\mathrm{e}^{-x}\mathrm{d}x
+        =3\cdot2\int_{0}^{+\infty}x\mathrm{e}^{-x}\mathrm{d}x
+        =6\int_{0}^{+\infty}\mathrm{e}^{-x}\mathrm{d}x=6 .
+        \]
+        <h4>答案</h4>收敛，值为 \(6\)。
+        <div class="tip">评分要点：判敛（3 分）、用 Γ 函数或分部积分求值（4 分）。</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 应用题 ================= -->
+<section>
+  <h2 class="section-title appl"><span class="num">五</span>应用题（共 13 分）</h2>
+
+  <div class="question">
+    <div class="q-head"><span class="tag tag-appl">第 21 题</span>（6 分）【围栏用料优化】某养殖场用总长为定值 \(L\) 的铁丝网围成一个矩形料场，料场的一边借助一段笔直的旧围墙，该边不需要铁丝网。问料场的长、宽各为多少时面积最大？最大面积是多少？</div>
+    <div class="ans-wrap">
+      <button class="ans-btn" onclick="toggleAns('e21')">查看详细解答</button>
+      <div class="ans-content" id="e21">
+        <h4>建模</h4>
+        设平行于围墙的边长为 \(x\)，垂直于围墙的边长为 \(y\)，则铁丝网只围三条边：
+        \[
+        x+2y=L,\qquad x&gt;0,\ y&gt;0 .
+        \]
+        面积为
+        \[
+        S=xy=(L-2y)y=Ly-2y^{2},\qquad 0&lt;y&lt;\frac{L}{2}.
+        \]
+        <h4>求最值</h4>
+        \[
+        S'(y)=L-4y .
+        \]
+        令 \(S'(y)=0\) 得唯一驻点 \(y=\dfrac{L}{4}\)。又 \(S''(y)=-4&lt;0\)，故该点为极大值点；由于 \(S\) 在区间内只有一个驻点且为极大，它即为最大值点。此时
+        \[
+        x=L-2\cdot\frac{L}{4}=\frac{L}{2},\qquad
+        S_{\max}=\frac{L}{2}\cdot\frac{L}{4}=\frac{L^{2}}{8}.
+        \]
+        <h4>结论</h4>当平行于围墙的边长为 \(\dfrac{L}{2}\)、垂直边长为 \(\dfrac{L}{4}\) 时面积最大，最大面积为 \(\dfrac{L^{2}}{8}\)。
+        <div class="tip">对照：若四面都用铁丝网，最优形状为正方形，面积 \(\dfrac{L^{2}}{16}\)；靠墙时最优比例变为 \(2:1\)，面积翻倍。</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="question">
+    <div class="q-head"><span class="tag tag-appl">第 22 题</span>（7 分）【储罐容积与分舱】某储罐内壁由曲线 \(y=\sqrt{x}\ (0\leqslant x\leqslant 4)\) 绕 \(x\) 轴旋转而成，其中 \(x\) 为沿轴线的深度（单位：m）。<br>
+      （1）求储罐的容积；<br>
+      （2）若在深度 \(x=a\) 处设置一块垂直于轴线的隔板，使两侧容积相等，求 \(a\)。</div>
+    <div class="ans-wrap">
+      <button class="ans-btn" onclick="toggleAns('e22')">查看详细解答</button>
+      <div class="ans-content" id="e22">
+        <h4>（1）容积</h4>
+        由旋转体体积公式
+        \[
+        V=\pi\int_{0}^{4}y^{2}\,\mathrm{d}x=\pi\int_{0}^{4}x\,\mathrm{d}x
+        =\pi\left[\frac{x^{2}}{2}\right]_{0}^{4}=8\pi\ \left(\mathrm{m}^{3}\right).
+        \]
+        <h4>（2）分舱位置</h4>
+        设隔板位于 \(x=a\)，要求左侧容积为总容积的一半：
+        \[
+        \pi\int_{0}^{a}x\,\mathrm{d}x=\frac{V}{2}=4\pi,
+        \]
+        即
+        \[
+        \frac{\pi a^{2}}{2}=4\pi\quad\Longrightarrow\quad a^{2}=8\quad\Longrightarrow\quad a=2\sqrt{2}\ (\approx2.83\ \mathrm{m}).
+        \]
+        <h4>结论</h4>（1）\(V=8\pi\ \mathrm{m^{3}}\approx25.13\ \mathrm{m^{3}}\)；（2）\(a=2\sqrt{2}\ \mathrm{m}\)。
+        <div class="tip">评分要点：体积公式与积分（3 分）、列出等体积方程（2 分）、解出 \(a\) 并说明取正根（2 分）。</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 证明题 ================= -->
+<section>
+  <h2 class="section-title proof"><span class="num">六</span>证明题（共 12 分）</h2>
+
+  <div class="question">
+    <div class="q-head"><span class="tag tag-proof">第 23 题</span>（6 分）证明：对任意 \(s&gt;0\)，有
+      \[
+      \Gamma(s+1)=s\Gamma(s).
+      \]</div>
+    <div class="ans-wrap">
+      <button class="ans-btn" onclick="toggleAns('f23')">查看详细解答</button>
+      <div class="ans-content" id="f23">
+        <h4>证明</h4>
+        由定义
+        \[
+        \Gamma(s+1)=\int_{0}^{+\infty}x^{s}\mathrm{e}^{-x}\,\mathrm{d}x .
+        \]
+        取 \(u=x^{s},\ \mathrm{d}v=\mathrm{e}^{-x}\mathrm{d}x\)，则 \(\mathrm{d}u=sx^{s-1}\mathrm{d}x,\ v=-\mathrm{e}^{-x}\)，分部积分得
+        \[
+        \Gamma(s+1)=\left[-x^{s}\mathrm{e}^{-x}\right]_{0}^{+\infty}
+        +s\int_{0}^{+\infty}x^{s-1}\mathrm{e}^{-x}\,\mathrm{d}x .
+        \]
+        当 \(s&gt;0\) 时，
+        \[
+        \lim_{x\to+\infty}x^{s}\mathrm{e}^{-x}=0,\qquad
+        \lim_{x\to0^{+}}x^{s}\mathrm{e}^{-x}=0,
+        \]
+        故边界项为 \(0\)，于是
+        \[
+        \Gamma(s+1)=s\int_{0}^{+\infty}x^{s-1}\mathrm{e}^{-x}\mathrm{d}x=s\Gamma(s).
+        \]
+        证毕。
+        <div class="tip">评分要点：写出定义（1 分）、正确分部积分（2 分）、说明两个边界项为 0（2 分）、得结论（1 分）。推论：\(\Gamma(n+1)=n!\)，且 \(\Gamma\left(\frac12\right)=\sqrt{\pi}\) 与递推式配合可算出所有半整数值。</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="question">
+    <div class="q-head"><span class="tag tag-proof">第 24 题</span>（6 分）设 \(f(x)\) 在 \([0,1]\) 上二阶可导，\(f(0)=f(1)=0\)，且存在 \(c\in(0,1)\) 使 \(f(c)=M&gt;0\)。证明：存在 \(\xi\in(0,1)\)，使
+      \[
+      f''(\xi)\leqslant -2M .
+      \]</div>
+    <div class="ans-wrap">
+      <button class="ans-btn" onclick="toggleAns('f24')">查看详细解答</button>
+      <div class="ans-content" id="f24">
+        <h4>证明</h4>
+        分别在 \([0,c]\) 与 \([c,1]\) 上对 \(f\) 用拉格朗日中值定理：存在 \(\eta_{1}\in(0,c)\)，\(\eta_{2}\in(c,1)\)，使
+        \[
+        f'(\eta_{1})=\frac{f(c)-f(0)}{c}=\frac{M}{c},\qquad
+        f'(\eta_{2})=\frac{f(1)-f(c)}{1-c}=-\frac{M}{1-c}.
+        \]
+        再在 \([\eta_{1},\eta_{2}]\) 上对 \(f'\) 用拉格朗日中值定理（\(f'\) 在其上可导），存在 \(\xi\in(\eta_{1},\eta_{2})\subset(0,1)\)，使
+        \[
+        f''(\xi)=\frac{f'(\eta_{2})-f'(\eta_{1})}{\eta_{2}-\eta_{1}}
+        =-\frac{M}{\eta_{2}-\eta_{1}}\left(\frac{1}{c}+\frac{1}{1-c}\right)
+        =-\frac{M}{c(1-c)\left(\eta_{2}-\eta_{1}\right)} .
+        \]
+        因为 \(c\in(0,1)\)，有 \(c(1-c)\leqslant\dfrac14\)；又 \(\eta_{1},\eta_{2}\in(0,1)\)，故 \(\eta_{2}-\eta_{1}&lt;1\)，于是
+        \[
+        c(1-c)\left(\eta_{2}-\eta_{1}\right)&lt;\frac14 ,
+        \]
+        从而
+        \[
+        f''(\xi)&lt;-4M&lt;-2M ,
+        \]
+        特别地 \(f''(\xi)\leqslant-2M\) 成立。证毕。
+        <div class="tip">思路：关键是「两次一阶中值定理 + 一次对 \(f'\) 的中值定理」，把二阶导数表示为端点值与区间长度的商，再用 \(c(1-c)\le\frac14\) 放大。若只需 \(\le -2M\)，也可用泰勒公式在 \(x=c\) 处对 \(x=0,1\) 展开后取较近的一端估计。</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="scoreboard">
+  <div class="cell"><b>15 分</b><span>选择题</span></div>
+  <div class="cell"><b>15 分</b><span>填空题</span></div>
+  <div class="cell"><b>10 分</b><span>判断题</span></div>
+  <div class="cell"><b>35 分</b><span>计算题</span></div>
+  <div class="cell"><b>13 分</b><span>应用题</span></div>
+  <div class="cell"><b>12 分</b><span>证明题</span></div>
+</div>
+
+</main>
+
+<footer>
+  高等数学（同济第八版上册）期末模拟卷 C · 拔高卷　｜　24 题 · 满分 100 分<br>
+  每题解答可折叠，公式由 MathJax 渲染
+</footer>
+
+</body>
+</html>
