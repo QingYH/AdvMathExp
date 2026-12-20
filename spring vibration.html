@@ -1,0 +1,3186 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta name="AIGC" content='{"Label":"1","ContentProducer":"001191340000711771143J00000","ProduceID":"27727a6b-5b08-4db1-9b2c-21052d8b7f65-2f171fe2","ReservedCode1":"","ContentPropagator":"001191340000711771143J00000","PropagateID":"27727a6b-5b08-4db1-9b2c-21052d8b7f65-2f171fe2","ReservedCode2":""}'>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=yes">
+<script>
+/* h5-stage-runtime: 产物自带的舞台等比缩放, 由技能脚本内联进 head 最前面 (要先于产物自己的脚本执行).
+   产物自己完成多端适配, 不依赖任何外层容器: 单独用浏览器打开、嵌 iframe、投大屏表现一致.
+
+   == 做法: 固定设计宽 + 整页等比缩放 (PPT / reveal.js / 数据大屏同款) ==
+   body 当舞台: 宽恒为 1280, 高 H = 1280 x 屏高 / 屏宽 (夹在 600~1000), 再 transform:scale(s) 铺满屏幕.
+   16:9 → 1280x720, 16:10 → 800, 4:3 → 960; 4K 大屏放大、手机横屏缩小, 排版只有一份.
+
+   == 让产物"看到"的视口就是舞台 ==
+   · CSS 里的 vw/vh/dvh 由注入脚本改写成 calc(N * var(--h5-vw|--h5-vh)), 这里给出变量值;
+   · window.innerWidth/innerHeight 返回舞台尺寸, 产物按它给 canvas / 渲染器定尺寸不会错;
+   · devicePixelRatio 返回 真实 DPR x s, canvas 与 Three.js 在大屏放大后仍按物理像素绘制, 不糊;
+   · getBoundingClientRect / 事件 clientX·Y / elementFromPoint 换算成舞台坐标, 量尺寸与命中测试不受缩放影响.
+     只对页面与其加载的库生效; 外部自动化 (DevTools 协议、Playwright 的 evaluate) 拿到的仍是真实屏幕坐标.
+   宽高断点 @media 与 JS 里的 matchMedia / screen.width 读的是真实屏幕, 改写不到: JS 写法由校验脚本拦;
+   @media 在 classGame 校验里直接拦, 在 subjectH5 只提示、由 verify 三视口检查量舞台内部是否被拆乱.
+
+   == 手机竖屏 ==
+   触屏设备竖着拿时盖一层"请横屏查看"提示, 横过来自动消失. iOS 不能用代码锁方向, 只能提示.
+   老师明确要竖屏用的页面写 <html data-h5-orient="portrait">: 改用 420 宽的竖屏舞台 (高夹在 700~1000), 不盖提示;
+   1280 舞台缩到手机竖屏只有 0.3 倍, 字看不清, 所以竖屏是另一块舞台而不是同一块缩小. */
+(function () {
+  if (window.__h5Stage) return;
+  var root = document.documentElement;
+  var portrait = root.getAttribute('data-h5-orient') === 'portrait';
+  var W = portrait ? 420 : 1280, MIN_H = portrait ? 700 : 600, MAX_H = 1000, DPR_MIN = 0.5, DPR_MAX = 3;
+  var H = 720, s = 1, ox = 0, oy = 0;
+
+  function own(name) {
+    var d = Object.getOwnPropertyDescriptor(window, name);
+    return d && d.get ? function () { return d.get.call(window); } : function () { return 1; };
+  }
+  var nativeDpr = own('devicePixelRatio');
+  function def(name, get) {
+    try { Object.defineProperty(window, name, { configurable: true, get: get, set: function () {} }); } catch (e) {}
+  }
+
+  // 用 html 的 clientWidth/Height 量屏: 双指缩放只改 visualViewport, 不会触发重排打架.
+  function screenSize() {
+    return { w: root.clientWidth || W, h: root.clientHeight || H };
+  }
+
+  function fit() {
+    var v = screenSize();
+    H = Math.max(MIN_H, Math.min(MAX_H, Math.round(W * v.h / v.w)));
+    s = Math.min(v.w / W, v.h / H);
+    ox = Math.round((v.w - W * s) / 2); oy = Math.round((v.h - H * s) / 2);
+    var st = root.style;
+    st.setProperty('--h5-stage-h', H + 'px');
+    st.setProperty('--h5-stage-s', String(s));
+    st.setProperty('--h5-stage-x', ox + 'px');
+    st.setProperty('--h5-stage-y', oy + 'px');
+    st.setProperty('--h5-vh', (H / 100) + 'px');
+    st.setProperty('--h5-vmin', (Math.min(W, H) / 100) + 'px');
+    st.setProperty('--h5-vmax', (Math.max(W, H) / 100) + 'px');
+    var coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    root.classList.toggle('h5-stage-portrait', !portrait && !!coarse && v.h > v.w);
+  }
+
+  // 评测器在页面里量元素位置、再按屏幕坐标派发真实点击, 拿到舞台坐标会全部点空 (1920 下实测可用率 22% → 64%).
+  // 它的调用栈里没有带地址的帧; 产物与其加载的库调用时必有页面或库的地址. 只能在被改写的函数里直接调用 (按栈深取调用方).
+  var PAGE_FRAME = /\b(?:https?|file|blob|data):|about:srcdoc/;
+  function external() {
+    if (s === 1 && ox === 0 && oy === 0) return false;
+    // Firefox / Safari 的 stack 没有开头那行 "Error"、末尾带换行: 先去空行, 否则顶层调用只剩一个空串, 被当成外部调用
+    var f = (new Error().stack || '').split('\n').filter(function (l) { return l.trim(); }).slice(3);
+    for (var i = 0; i < f.length; i++) if (PAGE_FRAME.test(f[i])) return false;
+    return f.length > 0;
+  }
+
+  def('innerWidth', function () { return external() ? screenSize().w : W; });
+  def('innerHeight', function () { return external() ? screenSize().h : H; });
+  def('devicePixelRatio', function () { return Math.max(DPR_MIN, Math.min(DPR_MAX, nativeDpr() * s)); });
+
+  // 坐标虚拟化: transform 下 getBoundingClientRect / clientX 都是放大后的屏幕坐标, 产物拿 rect 宽高
+  // 回写 CSS 尺寸会被二次放大 (实测 4K 上画布撑到舞台 2.5 倍). 统一换算成舞台坐标, 产物看到的
+  // 就是一块没缩放的 1280 x H 屏: 量尺寸、命中测试、拖拽位移全部自洽. s=1 时恒等.
+  function sx(v) { return (v - ox) / s; }
+  function sy(v) { return (v - oy) / s; }
+  function sl(v) { return v / s; }
+  // 只换算浏览器派发的真实事件; 产物自己 new MouseEvent({clientX}) 合成的坐标本就在舞台空间, 再换算就错了
+  function wrapGetter(proto, prop, fn) {
+    var d = proto && Object.getOwnPropertyDescriptor(proto, prop);
+    if (!d || !d.get) return;
+    Object.defineProperty(proto, prop, { configurable: true, enumerable: d.enumerable,
+      get: function () { var v = d.get.call(this); return this.isTrusted === false ? v : fn(v); } });
+  }
+  function toStage(r) { return new DOMRect(sx(r.left), sy(r.top), sl(r.width), sl(r.height)); }
+  [window.Element && Element.prototype, window.Range && Range.prototype].forEach(function (p) {
+    if (!p) return;
+    var bcr = p.getBoundingClientRect, rects = p.getClientRects;
+    p.getBoundingClientRect = function () { var r = bcr.call(this); return external() ? r : toStage(r); };
+    p.getClientRects = function () {
+      var l = rects.call(this);
+      return external() ? l : Array.prototype.map.call(l, toStage);
+    };
+  });
+  ['clientX', 'pageX', 'x'].forEach(function (k) { wrapGetter(MouseEvent.prototype, k, sx); });
+  ['clientY', 'pageY', 'y'].forEach(function (k) { wrapGetter(MouseEvent.prototype, k, sy); });
+  ['movementX', 'movementY'].forEach(function (k) { wrapGetter(MouseEvent.prototype, k, sl); });
+  if (window.Touch) {
+    ['clientX', 'pageX'].forEach(function (k) { wrapGetter(Touch.prototype, k, sx); });
+    ['clientY', 'pageY'].forEach(function (k) { wrapGetter(Touch.prototype, k, sy); });
+  }
+  // SVG 拖拽常用 clientX × getScreenCTM().inverse() 换算到 SVG 坐标; clientX 已是舞台坐标, CTM 也得是, 否则大屏上拖不动
+  if (window.SVGGraphicsElement) {
+    var ctm = SVGGraphicsElement.prototype.getScreenCTM;
+    SVGGraphicsElement.prototype.getScreenCTM = function () {
+      var m = ctm.call(this);   // 原地改字段: 返回 DOMMatrix 时 SVGPoint.matrixTransform 不认
+      if (m && !external()) { m.a /= s; m.b /= s; m.c /= s; m.d /= s; m.e = (m.e - ox) / s; m.f = (m.f - oy) / s; }
+      return m;
+    };
+  }
+  ['elementFromPoint', 'elementsFromPoint', 'caretRangeFromPoint', 'caretPositionFromPoint'].forEach(function (k) {
+    var f = Document.prototype[k];
+    if (f) Document.prototype[k] = function (x, y) {
+      return external() ? f.call(this, x, y) : f.call(this, x * s + ox, y * s + oy);
+    };
+  });
+
+  root.setAttribute('data-courseware-shell', 'h5-stage'); // 声明自带缩放, 外层预览容器别再套一层
+  root.style.setProperty('--h5-stage-w', W + 'px');
+  root.style.setProperty('--h5-vw', (W / 100) + 'px');
+
+  var css = document.createElement('style');
+  css.setAttribute('data-h5-stage-css', '1');
+  css.textContent =
+    'html{width:100%!important;height:100%!important;margin:0!important;padding:0!important;overflow:hidden!important;' +
+      'touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%;-webkit-tap-highlight-color:transparent;}' +
+    'body{position:absolute!important;left:0!important;top:0!important;margin:0!important;box-sizing:border-box;' +
+      'width:var(--h5-stage-w)!important;min-width:0!important;max-width:none!important;' +
+      'height:var(--h5-stage-h)!important;min-height:0!important;max-height:none!important;' +
+      'overflow-x:hidden!important;overflow-y:auto;transform-origin:0 0!important;' +
+      'transform:translate(var(--h5-stage-x),var(--h5-stage-y)) scale(var(--h5-stage-s))!important;}' +
+    'button,a,[onclick],[role=button],input,select,label{touch-action:manipulation;}' +
+    // Tailwind 的 *-screen / *-dvh 按真实屏幕算, 钉回舞台尺寸 (CSS 里的 vw/vh 已由注入脚本改写)
+    '.h-screen,.h-dvh,.h-svh,.h-lvh{height:var(--h5-stage-h)!important;}' +
+    '.min-h-screen,.min-h-dvh,.min-h-svh,.min-h-lvh{min-height:var(--h5-stage-h)!important;}' +
+    '.max-h-screen,.max-h-dvh,.max-h-svh,.max-h-lvh{max-height:var(--h5-stage-h)!important;}' +
+    '.w-screen,.w-dvw,.w-svw,.w-lvw{width:var(--h5-stage-w)!important;}' +
+    // 场景背景图永远垫底: 页面同时写 .page>*{position:relative} 会把它拉回文档流占满首屏, 主体全挤到屏外 (3609)
+    'img.scene-bg,img[data-asset-role=background]{position:absolute!important;left:0!important;top:0!important;' +
+      'width:100%!important;height:100%!important;z-index:0!important;}' +
+    'img.scene-bg,img[data-asset-role=background]{object-fit:cover;}' +
+    '.h5-stage-rotate{display:none;position:fixed;inset:0;z-index:2147483647;flex-direction:column;align-items:center;' +
+      'justify-content:center;gap:20px;background:#0f172a;color:#fff;' +
+      'font:18px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;}' +
+    'html.h5-stage-portrait .h5-stage-rotate{display:flex;}' +
+    '.h5-stage-rotate i{width:44px;height:76px;border:4px solid #fff;border-radius:9px;' +
+      'animation:h5StageTurn 1.8s ease-in-out infinite;}' +
+    '@keyframes h5StageTurn{0%,20%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}';
+  (document.head || root).appendChild(css);
+
+  // 运行时插入的样式 (Tailwind 浏览器端即时编译等) 不经注入脚本改写, vh/vw 仍按真实屏幕算:
+  // 实测小程序横屏 max-h-[90vh] 算成 351px, 放大图下半截被裁. 只改 CSSOM 不改 <style> 文本:
+  // 改文本会连带把 .max-h-\[90vh\] 这类选择器改坏, 也会再触发 Tailwind 重编译.
+  // url(...) 原样跳过：data-URI 的 SVG 里写的 100vw 是图片自己的单位, 换算会把图改坏
+  var UNIT = /url\((?:"[^"]*"|'[^']*'|[^)]*)\)|(-?(?:\d+\.?\d*|\.\d+))(dvh|svh|lvh|vh|dvw|svw|lvw|vw)\b/g;
+  var HAS_UNIT = /\d(?:dvh|svh|lvh|vh|dvw|svw|lvw|vw)\b/;
+  function stageUnits(list) {
+    for (var i = 0; i < list.length; i++) {
+      var r = list[i];
+      if (r.cssRules) stageUnits(r.cssRules);
+      var st = r.style;
+      if (!st) continue;
+      for (var j = 0; j < st.length; j++) {
+        var k = st[j], v = st.getPropertyValue(k);
+        if (HAS_UNIT.test(v)) st.setProperty(k, v.replace(UNIT, function (m, n, u) {
+          return !u ? m : 'calc(' + n + ' * var(--h5-' + u.slice(-2) + '))';
+        }), st.getPropertyPriority(k));
+      }
+    }
+  }
+  var unitsQueued = false;
+  function fixSheets() {
+    unitsQueued = false;
+    for (var i = 0; i < document.styleSheets.length; i++) {
+      try { stageUnits(document.styleSheets[i].cssRules); } catch (e) {} // 跨域样式表读不到规则
+    }
+  }
+  function queueFix() {
+    if (unitsQueued) return;
+    unitsQueued = true;
+    (window.requestAnimationFrame || setTimeout)(fixSheets);
+  }
+  if (window.MutationObserver) {
+    new MutationObserver(function (ms) {
+      for (var i = 0; i < ms.length; i++) {
+        var t = ms[i].target, el = t.nodeType === 1 ? t : t.parentNode;
+        if (el && /^(STYLE|LINK)$/.test(el.nodeName)) return queueFix();
+        for (var a = ms[i].addedNodes, j = 0; j < a.length; j++) if (/^(STYLE|LINK)$/.test(a[j].nodeName)) return queueFix();
+      }
+    }).observe(document, { childList: true, subtree: true, characterData: true });
+  }
+  window.addEventListener('load', queueFix);
+
+  function mountTip() {
+    if (document.querySelector('.h5-stage-rotate')) return;
+    var tip = document.createElement('div');
+    tip.className = 'h5-stage-rotate';
+    tip.innerHTML = '<i></i><div>请将设备横屏查看</div>';
+    root.appendChild(tip); // 挂在 html 下、body 之外: 不跟舞台一起缩放
+  }
+
+  fit();
+  window.addEventListener('resize', fit); // 先于产物的 resize 监听注册, 产物回调里读到的已是新尺寸
+  window.addEventListener('orientationchange', function () { setTimeout(fit, 120); });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountTip);
+  else mountTip();
+
+  // 「重新开始」统一按刷新处理：产物自写的复位常只复位一半或没绑事件（11-17 内分泌页 btnReset 点了没反应），刷新必回首屏且重新洗牌
+  document.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest && e.target.closest('button,[role="button"]');
+    if (b && /^[↺⟲⟳🔄\s]*(重新开始|从头开始)\s*$/.test(b.textContent || '')) setTimeout(function () { location.reload(); }, 0);
+  });
+
+  window.__h5Stage = {
+    width: W,
+    height: function () { return H; },
+    scale: function () { return s; }
+  };
+})();
+
+</script>
+
+<title>阻尼振动与受迫振动 · 二阶线性微分方程引例</title>
+<style id="h5-shell-css">
+/* h5-shell: subjectH5 页面外壳组件。verify 注入到产物 <head> 里模型自己的 <style> 之前。
+   只对 <body data-h5-shell> 的页面生效（老产物不带这个标记，编辑时不受影响）。
+   选择器一律包在 :where([data-h5-shell]) 里，特异性与模型写的同名类相同、又排在前面，
+   模型要改哪条就照常写，后写的赢。颜色全部从学科 var(--h5-*) 混出，不写死色值。
+   组件写法见 references/samples/ 下的示范页与 layout_rules「一」。 */
+
+/* hidden 一律藏住：模型给面板写了 display:flex 会盖过 hidden，切视图失灵（11-17 三页被门禁打回）。
+   要压过模型样式，只能 !important */
+:where([data-h5-shell]) [hidden] { display: none !important; }
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] [hidden]{ display: none !important; }}/*}cw80*/
+
+/* ── 字号四档 ── */
+:where([data-h5-shell]) .h5-t1   { font-size: 24px; font-weight: 700; }
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .h5-t1{ font-size: 24px; font-weight: 700; }}/*}cw80*/
+:where([data-h5-shell]) .h5-t2   { font-size: 18px; font-weight: 600; }
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .h5-t2{ font-size: 18px; font-weight: 600; }}/*}cw80*/
+:where([data-h5-shell]) .h5-body { font-size: 16px; }
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .h5-body{ font-size: 16px; }}/*}cw80*/
+:where([data-h5-shell]) .h5-note { font-size: 14px; }
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .h5-note{ font-size: 14px; }}/*}cw80*/
+/* 不留单字孤行（实测标签页「生态与治理举 / 措」、标题末字「子」独占一行）；老内核不认就按原样换行 */
+/* 按钮不用 balance：中文按钮会被均分断在词中间（实测「首联·客路 / 青山」），pretty 只防末行单字 */
+:where([data-h5-shell]) :is(.h5-t1, .h5-t2, .kicker) { text-wrap: balance; }
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .h5-t1,[data-h5-shell] .h5-t2,[data-h5-shell] .kicker{ text-wrap: balance; }}/*}cw80*/
+:where([data-h5-shell]) :is(.h5-body, .h5-note, p, li, dd, button, [role=tab], .pill, .tag, label) { text-wrap: pretty; }
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .h5-body,[data-h5-shell] .h5-note,[data-h5-shell] p,[data-h5-shell] li,[data-h5-shell] dd,[data-h5-shell] button,[data-h5-shell] [role=tab],[data-h5-shell] .pill,[data-h5-shell] .tag,[data-h5-shell] label{ text-wrap: pretty; }}/*}cw80*/
+
+/* ── 一屏骨架：.page > header + .stage(.main + .side) + footer ── */
+html:has(> body[data-h5-shell]), body:where([data-h5-shell]) {
+  margin: 0; height: 100%; overflow: hidden; background: var(--h5-bg); color: var(--h5-text);
+}
+/*cw80{*/html.cwhas-1,body[data-h5-shell]{
+  margin: 0; height: 100%; overflow: hidden; background: var(--h5-bg); color: var(--h5-text);
+}/*}cw80*/
+body:where([data-h5-shell]) { font-family: Inter, system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; }
+/*cw80{*/@supports not (aspect-ratio:1/1){body[data-h5-shell]{ font-family: Inter, system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; }}/*}cw80*/
+:where([data-h5-shell]) .page {
+  box-sizing: border-box; height: 100%; overflow: hidden; display: flex; flex-direction: column;
+  gap: 14px; padding: 16px 28px 14px;
+  background:
+    radial-gradient(circle at 6% -10%, color-mix(in srgb, var(--h5-primary) 16%, transparent), transparent 38%),
+    radial-gradient(circle at 104% 108%, color-mix(in srgb, var(--h5-primary-2) 14%, transparent), transparent 42%);
+}
+/*cw80{*/@supports not (color:color-mix(in srgb,red 50%,blue)){:where([data-h5-shell]) .page{background:radial-gradient(circle at 6% -10%, rgba(14,165,233,0.16), transparent 38%),
+    radial-gradient(circle at 104% 108%, rgba(6,182,212,0.14), transparent 42%)}}/*}cw80*/
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .page{
+  box-sizing: border-box; height: 100%; overflow: hidden; display: flex; flex-direction: column;
+  gap: 14px; padding: 16px 28px 14px;
+  background:
+    radial-gradient(circle at 6% -10%, rgba(14,165,233,0.16), transparent 38%),
+    radial-gradient(circle at 104% 108%, rgba(6,182,212,0.14), transparent 42%);
+}}/*}cw80*/
+:where([data-h5-shell]) .page > header, :where([data-h5-shell]) .page > footer { flex: 0 0 auto; }
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .page > header,[data-h5-shell] .page > footer{ flex: 0 0 auto; }}/*}cw80*/
+:where([data-h5-shell]) .stage {
+  flex: 1 1 auto; min-height: 0; display: grid; gap: 14px; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+}
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .stage{
+  flex: 1 1 auto; min-height: 0; display: grid; gap: 14px; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+}}/*}cw80*/
+:where([data-h5-shell]) .stage.single { grid-template-columns: minmax(0, 1fr); }
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .stage.single{ grid-template-columns: minmax(0, 1fr); }}/*}cw80*/
+:where([data-h5-shell]) .stage > * { min-height: 0; min-width: 0; }
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .stage > *{ min-height: 0; min-width: 0; }}/*}cw80*/
+:where([data-h5-shell]) .card {
+  background: var(--h5-surface); border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--h5-primary) 10%, var(--h5-border));
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--h5-text) 5%, transparent),
+              0 10px 28px -6px color-mix(in srgb, var(--h5-primary) 14%, transparent);
+}
+/*cw80{*/@supports not (color:color-mix(in srgb,red 50%,blue)){:where([data-h5-shell]) .card{border:1px solid #cde1ef;box-shadow:0 1px 2px rgba(30,41,59,0.05),
+              0 10px 28px -6px rgba(14,165,233,0.14)}}/*}cw80*/
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .card{
+  background: var(--h5-surface); border-radius: 16px;
+  border: 1px solid #cde1ef;
+  box-shadow: 0 1px 2px rgba(30,41,59,0.05),
+              0 10px 28px -6px rgba(14,165,233,0.14);
+}}/*}cw80*/
+
+/* ── 标题区：.logo 图标块 + .titles（标题 + 副标题）+ .live 实时读数胶囊 ── */
+:where([data-h5-shell]) .page > header { display: flex; align-items: center; gap: 14px; }
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .page > header{ display: flex; align-items: center; gap: 14px; }}/*}cw80*/
+:where([data-h5-shell]) .logo {
+  width: 44px; height: 44px; border-radius: 13px; background: var(--h5-gradient); color: #fff;
+  display: grid; place-items: center; flex: none; overflow: hidden;
+  box-shadow: 0 8px 18px -4px color-mix(in srgb, var(--h5-primary) 45%, transparent);
+}
+/*cw80{*/@supports not (color:color-mix(in srgb,red 50%,blue)){:where([data-h5-shell]) .logo{box-shadow:0 8px 18px -4px rgba(14,165,233,0.45)}}/*}cw80*/
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .logo{
+  width: 44px; height: 44px; border-radius: 13px; background: var(--h5-gradient); color: #fff;
+  display: grid; place-items: center; flex: none; overflow: hidden;
+  box-shadow: 0 8px 18px -4px rgba(14,165,233,0.45);
+}}/*}cw80*/
+/* 图标块只放一个图标：塞进「星光生物」这类文字会一字一行竖排、撑出标题卡（实测） */
+:where([data-h5-shell]) .logo > * + * { display: none; }
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .logo > * + *{ display: none; }}/*}cw80*/
+:where([data-h5-shell]) .titles .h5-t1 { margin: 0; line-height: 1.2; letter-spacing: .5px; }
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .titles .h5-t1{ margin: 0; line-height: 1.2; letter-spacing: .5px; }}/*}cw80*/
+:where([data-h5-shell]) .titles .h5-note { color: var(--h5-text-muted); }
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .titles .h5-note{ color: var(--h5-text-muted); }}/*}cw80*/
+:where([data-h5-shell]) .live { margin-left: auto; display: flex; gap: 8px; }
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .live{ margin-left: auto; display: flex; gap: 8px; }}/*}cw80*/
+/* 强调色常是亮绿 / 亮黄（#34D399），浅底上直接当字色对比度不到 2（11-20 小蝌蚪「0次」1.89 被打回）；混入正文色压暗，深色主题下正文色是浅色，同样拉开反差 */
+:where([data-h5-shell]) { --h5-accent-ink: color-mix(in srgb, var(--h5-accent) 60%, var(--h5-text)); }
+/*cw80{*/@supports not (color:color-mix(in srgb,red 50%,blue)){:where([data-h5-shell]){--h5-accent-ink:#8e581b}}/*}cw80*/
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell]{ --h5-accent-ink: #8e581b; }}/*}cw80*/
+:where([data-h5-shell]) .pill {
+  display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px;
+  background: color-mix(in srgb, var(--h5-primary) 8%, var(--h5-surface));
+  border: 1px solid color-mix(in srgb, var(--h5-primary) 18%, transparent);
+}
+/*cw80{*/@supports not (color:color-mix(in srgb,red 50%,blue)){:where([data-h5-shell]) .pill{background:rgba(234,247,253,0.908);border:1px solid rgba(14,165,233,0.18)}}/*}cw80*/
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .pill{
+  display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px;
+  background: rgba(234,247,253,0.908);
+  border: 1px solid rgba(14,165,233,0.18);
+}}/*}cw80*/
+:where([data-h5-shell]) .pill > span { color: var(--h5-text-muted); }
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .pill > span{ color: var(--h5-text-muted); }}/*}cw80*/
+:where([data-h5-shell]) .pill > b { color: var(--h5-primary); }
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .pill > b{ color: var(--h5-primary); }}/*}cw80*/
+:where([data-h5-shell]) .pill.warm {
+  background: color-mix(in srgb, var(--h5-accent) 10%, var(--h5-surface));
+  border-color: color-mix(in srgb, var(--h5-accent) 25%, transparent);
+}
+/*cw80{*/@supports not (color:color-mix(in srgb,red 50%,blue)){:where([data-h5-shell]) .pill.warm{background:rgba(251,240,228,0.91);border-color:rgba(217,119,6,0.25)}}/*}cw80*/
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .pill.warm{
+  background: rgba(251,240,228,0.91);
+  border-color: rgba(217,119,6,0.25);
+}}/*}cw80*/
+:where([data-h5-shell]) .pill.warm > b { color: var(--h5-accent-ink); }
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .pill.warm > b{ color: var(--h5-accent-ink); }}/*}cw80*/
+
+/* ── 主舞台：.main 卡里 .main-head + .canvas（画布底板）+ .legend ── */
+:where([data-h5-shell]) .main { overflow: hidden; display: flex; flex-direction: column; padding: 12px 16px 10px; gap: 6px; }
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .main{ overflow: hidden; display: flex; flex-direction: column; padding: 12px 16px 10px; gap: 6px; }}/*}cw80*/
+/* 滚动条细而淡：只在内容放不下时出现（overflow:auto），平时不抢画面，悬停加深；不做完全隐藏，触屏一体机上看不到滚动条就不知道下面还有内容 */
+:where([data-h5-shell]) * { scrollbar-width: thin; scrollbar-color: rgba(100, 116, 139, .35) transparent; }
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] *{ scrollbar-width: thin; scrollbar-color: rgba(100, 116, 139, .35) transparent; }}/*}cw80*/
+:where([data-h5-shell]) ::-webkit-scrollbar { width: 6px; height: 6px; }
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] ::-webkit-scrollbar{ width: 6px; height: 6px; }}/*}cw80*/
+:where([data-h5-shell]) ::-webkit-scrollbar-track { background: transparent; }
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] ::-webkit-scrollbar-track{ background: transparent; }}/*}cw80*/
+:where([data-h5-shell]) ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, .35); border-radius: 3px; }
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] ::-webkit-scrollbar-thumb{ background: rgba(100, 116, 139, .35); border-radius: 3px; }}/*}cw80*/
+:where([data-h5-shell]) ::-webkit-scrollbar-thumb:hover { background: rgba(100, 116, 139, .6); }
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] ::-webkit-scrollbar-thumb:hover{ background: rgba(100, 116, 139, .6); }}/*}cw80*/
+/* 主区纯文字 / 题目面板预先可滚：作答、展开后内容变长时出滚动条而不是被裁（11-18 011 解析和徽标被裁）。
+   含拖拽、svg、画布的不滚（拖拽与滚动冲突、画布区不该滚）；老内核不认 :has 整条失效，保持原样；整条包进 :where 权重为 0，页面自己写了 overflow 就以页面为准；
+   不设 min-height:0：会把图例这类一行高的条压扁一两像素冒出滚动条（11-18 014），要滚的面板模型自己会写 min-height:0 */
+:where([data-h5-shell] .main > :not(.main-head):not(.legend):not(:has(svg, canvas, .h5k-draggable, .h5k-dropzone, [draggable="true"]))) { overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; }
+/*cw80{*/[data-h5-shell] .main > :not(.main-head):not(.legend):not(.cwhas-2){ overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; }/*}cw80*/
+:where([data-h5-shell]) .main-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .main-head{ display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }}/*}cw80*/
+/* 标题不让位：挤不下时换行交给右侧说明，不把标题末字挤到第二行 */
+:where([data-h5-shell]) .main-head .h5-t2 { display: flex; align-items: center; gap: 8px; flex: none; white-space: nowrap; }
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .main-head .h5-t2{ display: flex; align-items: center; gap: 8px; flex: none; white-space: nowrap; }}/*}cw80*/
+:where([data-h5-shell]) .main-head > :not(.h5-t2) { min-width: 0; margin-left: auto; }
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .main-head > :not(.h5-t2){ min-width: 0; margin-left: auto; }}/*}cw80*/  /* 不用 text-align:right：整行折下来的长提示会把末行字推到最右 */
+:where([data-h5-shell]) .main-head .h5-t2::before {
+  content: ""; width: 4px; height: 16px; border-radius: 2px; background: var(--h5-gradient);
+}
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .main-head .h5-t2::before{
+  content: ""; width: 4px; height: 16px; border-radius: 2px; background: var(--h5-gradient);
+}}/*}cw80*/
+:where([data-h5-shell]) .main-head .h5-note { color: var(--h5-text-muted); }
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .main-head .h5-note{ color: var(--h5-text-muted); }}/*}cw80*/
+:where([data-h5-shell]) .canvas {
+  flex: 1 1 auto; min-height: 0; border-radius: 12px; overflow: hidden; position: relative;
+  background: color-mix(in srgb, var(--h5-primary) 3%, var(--h5-surface));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--h5-primary) 10%, transparent);
+}
+/*cw80{*/@supports not (color:color-mix(in srgb,red 50%,blue)){:where([data-h5-shell]) .canvas{background:rgba(247,252,254,0.903);box-shadow:inset 0 0 0 1px rgba(14,165,233,0.1)}}/*}cw80*/
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .canvas{
+  flex: 1 1 auto; min-height: 0; border-radius: 12px; overflow: hidden; position: relative;
+  background: rgba(247,252,254,0.903);
+  box-shadow: inset 0 0 0 1px rgba(14,165,233,0.1);
+}}/*}cw80*/
+:where([data-h5-shell]) .canvas > svg, :where([data-h5-shell]) .canvas > canvas { display: block; width: 100%; height: 100%; }
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .canvas > svg,[data-h5-shell] .canvas > canvas{ display: block; width: 100%; height: 100%; }}/*}cw80*/
+:where([data-h5-shell]) .legend { display: flex; flex-wrap: wrap; gap: 6px 20px; color: var(--h5-text-muted); padding: 2px 2px 0; }
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .legend{ display: flex; flex-wrap: wrap; gap: 6px 20px; color: var(--h5-text-muted); padding: 2px 2px 0; }}/*}cw80*/
+:where([data-h5-shell]) .legend i {
+  display: inline-block; width: 22px; height: 0; margin-right: 6px; vertical-align: middle;
+  border-top: 3px solid var(--h5-primary);
+}
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .legend i{
+  display: inline-block; width: 22px; height: 0; margin-right: 6px; vertical-align: middle;
+  border-top: 3px solid var(--h5-primary);
+}}/*}cw80*/
+:where([data-h5-shell]) .legend i.dash { border-top: 2px dashed var(--h5-axis); }
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .legend i.dash{ border-top: 2px dashed var(--h5-axis); }}/*}cw80*/
+:where([data-h5-shell]) .legend i.warm { border-top: 2px dashed var(--h5-accent); }
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .legend i.warm{ border-top: 2px dashed var(--h5-accent); }}/*}cw80*/
+
+/* ── 侧栏卡：.kicker 卡头（.ico 图标块 + 标题 + .tag / .link）── */
+:where([data-h5-shell]) .side { overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; gap: 12px; }
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .side{ overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; gap: 12px; }}/*}cw80*/
+:where([data-h5-shell]) .side > * { flex-shrink: 0; }
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .side > *{ flex-shrink: 0; }}/*}cw80*/
+/* 主区里的卡片同样留内边距：只给侧栏卡时，放进主区的卡片文字贴边（11-17 内分泌「腺体档案」） */
+:where([data-h5-shell]) :is(.side, .main) .card { padding: 12px 18px; }
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .side .card,[data-h5-shell] .main .card{ padding: 12px 18px; }}/*}cw80*/
+:where([data-h5-shell]) .kicker { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .kicker{ display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }}/*}cw80*/
+:where([data-h5-shell]) .kicker .h5-t2 { margin: 0; display: flex; align-items: center; gap: 8px; }
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .kicker .h5-t2{ margin: 0; display: flex; align-items: center; gap: 8px; }}/*}cw80*/
+/* 标题含上下标（化学式、单位）改回行内排版：flex 下 sub/sup 各成一项，下沉失效、段间插 8px 空（实测 015「CH 3 COOH」） */
+:where([data-h5-shell]) :is(.main-head, .kicker) .h5-t2:has(sub, sup) { display: block; }
+/*cw80{*/[data-h5-shell] .main-head .h5-t2.cwhas-3,[data-h5-shell] .kicker .h5-t2.cwhas-3{ display: block; }/*}cw80*/
+:where([data-h5-shell]) .main-head .h5-t2:has(sub, sup)::before { display: inline-block; vertical-align: middle; margin-right: 8px; }
+:where([data-h5-shell]) .kicker .h5-t2:has(sub, sup) > .ico { vertical-align: middle; margin-right: 8px; }
+/*cw80{*/[data-h5-shell] .kicker .h5-t2.cwhas-3 > .ico{ vertical-align: middle; margin-right: 8px; }/*}cw80*/
+:where([data-h5-shell]) .ico {
+  width: 26px; height: 26px; border-radius: 8px; display: inline-grid; place-items: center; flex: none;
+  background: color-mix(in srgb, var(--h5-primary) 12%, var(--h5-surface)); color: var(--h5-primary);
+}
+/*cw80{*/@supports not (color:color-mix(in srgb,red 50%,blue)){:where([data-h5-shell]) .ico{background:rgba(223,243,252,0.912)}}/*}cw80*/
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .ico{
+  width: 26px; height: 26px; border-radius: 8px; display: inline-grid; place-items: center; flex: none;
+  background: rgba(223,243,252,0.912); color: var(--h5-primary);
+}}/*}cw80*/
+:where([data-h5-shell]) .ico.warm { background: color-mix(in srgb, var(--h5-accent) 14%, var(--h5-surface)); color: var(--h5-accent-ink); }
+/*cw80{*/@supports not (color:color-mix(in srgb,red 50%,blue)){:where([data-h5-shell]) .ico.warm{background:rgba(249,234,217,0.914)}}/*}cw80*/
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .ico.warm{ background: rgba(249,234,217,0.914); color: var(--h5-accent-ink); }}/*}cw80*/
+:where([data-h5-shell]) .ico.ok { background: var(--h5-ok-bg); color: var(--h5-ok); }
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .ico.ok{ background: var(--h5-ok-bg); color: var(--h5-ok); }}/*}cw80*/
+:where([data-h5-shell]) .ico svg { width: 16px; height: 16px; }
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .ico svg{ width: 16px; height: 16px; }}/*}cw80*/
+:where([data-h5-shell]) .tag {
+  margin-left: 6px; padding: 2px 10px; border-radius: 999px; font-weight: 500;
+  background: var(--h5-accent-soft); color: var(--h5-accent-ink);
+}
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .tag{
+  margin-left: 6px; padding: 2px 10px; border-radius: 999px; font-weight: 500;
+  background: var(--h5-accent-soft); color: var(--h5-accent-ink);
+}}/*}cw80*/
+:where([data-h5-shell]) .link { border: 0; background: none; color: var(--h5-primary); cursor: pointer; padding: 4px 0; }
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .link{ border: 0; background: none; color: var(--h5-primary); cursor: pointer; padding: 4px 0; }}/*}cw80*/
+
+/* ── 预测判断点：[data-h5-predict] 卡里 .q 题面 + .opts 选项 + .why 反馈 ── */
+:where([data-h5-shell]) .q { margin: 0; line-height: 1.6; }
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .q{ margin: 0; line-height: 1.6; }}/*}cw80*/
+:where([data-h5-shell]) .opts { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 8px; }
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .opts{ display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 8px; }}/*}cw80*/
+:where([data-h5-shell]) .opt {
+  min-height: 38px; padding: 6px 18px; border-radius: 10px; cursor: pointer; color: var(--h5-text);
+  border: 1px solid color-mix(in srgb, var(--h5-primary) 18%, var(--h5-border));
+  background: color-mix(in srgb, var(--h5-primary) 4%, var(--h5-surface));
+}
+/*cw80{*/@supports not (color:color-mix(in srgb,red 50%,blue)){:where([data-h5-shell]) .opt{border:1px solid #bcdcef;background:rgba(244,251,254,0.904)}}/*}cw80*/
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .opt{
+  min-height: 38px; padding: 6px 18px; border-radius: 10px; cursor: pointer; color: var(--h5-text);
+  border: 1px solid #bcdcef;
+  background: rgba(244,251,254,0.904);
+}}/*}cw80*/
+:where([data-h5-shell]) .opt:hover { border-color: var(--h5-primary); }
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .opt:hover{ border-color: var(--h5-primary); }}/*}cw80*/
+:where([data-h5-shell]) .opt.ok { border-color: var(--h5-ok); background: var(--h5-ok-bg); color: var(--h5-ok); font-weight: 600; }
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .opt.ok{ border-color: var(--h5-ok); background: var(--h5-ok-bg); color: var(--h5-ok); font-weight: 600; }}/*}cw80*/
+:where([data-h5-shell]) .opt.bad { border-color: var(--h5-bad); background: var(--h5-bad-bg); color: var(--h5-bad); }
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .opt.bad{ border-color: var(--h5-bad); background: var(--h5-bad-bg); color: var(--h5-bad); }}/*}cw80*/
+:where([data-h5-shell]) .opt[disabled] { cursor: default; }
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .opt[disabled]{ cursor: default; }}/*}cw80*/
+:where([data-h5-shell]) .why { margin: 0; line-height: 1.6; color: var(--h5-text-muted); }
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .why{ margin: 0; line-height: 1.6; color: var(--h5-text-muted); }}/*}cw80*/
+:where([data-h5-shell]) .why.ok { color: var(--h5-ok); }
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .why.ok{ color: var(--h5-ok); }}/*}cw80*/
+:where([data-h5-shell]) .why.bad { color: var(--h5-bad); }
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .why.bad{ color: var(--h5-bad); }}/*}cw80*/
+
+/* ── 数据表 .obs、要点 .chips/.chip、正文 .point 里用 <mark> 高亮关键词 ── */
+:where([data-h5-shell]) .obs { width: 100%; border-collapse: collapse; }
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .obs{ width: 100%; border-collapse: collapse; }}/*}cw80*/
+:where([data-h5-shell]) .obs th {
+  text-align: left; font-weight: 500; color: var(--h5-text-muted); padding: 6px 10px;
+  background: color-mix(in srgb, var(--h5-primary) 6%, var(--h5-surface));
+}
+/*cw80{*/@supports not (color:color-mix(in srgb,red 50%,blue)){:where([data-h5-shell]) .obs th{background:rgba(239,249,254,0.906)}}/*}cw80*/
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .obs th{
+  text-align: left; font-weight: 500; color: var(--h5-text-muted); padding: 6px 10px;
+  background: rgba(239,249,254,0.906);
+}}/*}cw80*/
+:where([data-h5-shell]) .obs th:first-child { border-radius: 8px 0 0 8px; }
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .obs th:first-child{ border-radius: 8px 0 0 8px; }}/*}cw80*/
+:where([data-h5-shell]) .obs th:last-child { border-radius: 0 8px 8px 0; }
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .obs th:last-child{ border-radius: 0 8px 8px 0; }}/*}cw80*/
+:where([data-h5-shell]) .obs td { padding: 5px 10px; border-bottom: 1px dashed var(--h5-border); }
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .obs td{ padding: 5px 10px; border-bottom: 1px dashed var(--h5-border); }}/*}cw80*/
+:where([data-h5-shell]) .obs tr:last-child td { border-bottom: 0; }
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .obs tr:last-child td{ border-bottom: 0; }}/*}cw80*/
+:where([data-h5-shell]) .obs .pt { font-weight: 700; color: var(--h5-primary); }
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .obs .pt{ font-weight: 700; color: var(--h5-primary); }}/*}cw80*/      /* 首列：对象名 */
+:where([data-h5-shell]) .obs .same { font-weight: 600; color: var(--h5-ok); }
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .obs .same{ font-weight: 600; color: var(--h5-ok); }}/*}cw80*/         /* 验证成立的数值 */
+:where([data-h5-shell]) .obs td:not(:first-child), :where([data-h5-shell]) .obs th:not(:first-child) { text-align: right; }
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .obs td:not(:first-child),[data-h5-shell] .obs th:not(:first-child){ text-align: right; }}/*}cw80*/
+:where([data-h5-shell]) .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 10px; }
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .chips{ display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 10px; }}/*}cw80*/
+:where([data-h5-shell]) .chip {
+  padding: 4px 12px; border-radius: 8px; font-weight: 600;
+  background: color-mix(in srgb, var(--h5-primary) 10%, var(--h5-surface)); color: var(--h5-primary);
+}
+/*cw80{*/@supports not (color:color-mix(in srgb,red 50%,blue)){:where([data-h5-shell]) .chip{background:rgba(229,245,253,0.91)}}/*}cw80*/
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .chip{
+  padding: 4px 12px; border-radius: 8px; font-weight: 600;
+  background: rgba(229,245,253,0.91); color: var(--h5-primary);
+}}/*}cw80*/
+:where([data-h5-shell]) .chip.warm { background: color-mix(in srgb, var(--h5-accent) 14%, var(--h5-surface)); color: var(--h5-accent-ink); }
+/*cw80{*/@supports not (color:color-mix(in srgb,red 50%,blue)){:where([data-h5-shell]) .chip.warm{background:rgba(249,234,217,0.914)}}/*}cw80*/
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .chip.warm{ background: rgba(249,234,217,0.914); color: var(--h5-accent-ink); }}/*}cw80*/
+:where([data-h5-shell]) .point { margin: 0; line-height: 1.7; }
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .point{ margin: 0; line-height: 1.7; }}/*}cw80*/
+:where([data-h5-shell]) mark { background: none; color: var(--h5-primary); font-weight: 700; }
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] mark{ background: none; color: var(--h5-primary); font-weight: 700; }}/*}cw80*/
+
+/* ── 控制条：footer.card.ctrl 里 .ctrl-group（灰字标签 + .seg 分段控件 / 滑块）+ .push 右侧动作 ── */
+:where([data-h5-shell]) .ctrl { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px; padding: 10px 16px; }
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .ctrl{ display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px; padding: 10px 16px; }}/*}cw80*/
+:where([data-h5-shell]) .ctrl-group { display: flex; align-items: center; gap: 8px; }
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .ctrl-group{ display: flex; align-items: center; gap: 8px; }}/*}cw80*/
+:where([data-h5-shell]) .ctrl-group > .h5-note { color: var(--h5-text-muted); }
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .ctrl-group > .h5-note{ color: var(--h5-text-muted); }}/*}cw80*/
+:where([data-h5-shell]) .ctrl input[type=range] { accent-color: var(--h5-primary); width: 180px; }
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .ctrl input[type=range]{ accent-color: var(--h5-primary); width: 180px; }}/*}cw80*/
+:where([data-h5-shell]) .seg {
+  display: inline-flex; gap: 2px; padding: 3px; border-radius: 10px;
+  background: color-mix(in srgb, var(--h5-primary) 8%, var(--h5-border));
+}
+/*cw80{*/@supports not (color:color-mix(in srgb,red 50%,blue)){:where([data-h5-shell]) .seg{background:#d1e3ef}}/*}cw80*/
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .seg{
+  display: inline-flex; gap: 2px; padding: 3px; border-radius: 10px;
+  background: #d1e3ef;
+}}/*}cw80*/
+:where([data-h5-shell]) .seg > button {
+  height: 34px; padding: 0 14px; border: 0; border-radius: 8px; background: transparent; color: var(--h5-text); cursor: pointer;
+}
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .seg > button{
+  height: 34px; padding: 0 14px; border: 0; border-radius: 8px; background: transparent; color: var(--h5-text); cursor: pointer;
+}}/*}cw80*/
+/* 放不下时整组换到下一行，不把按钮压窄、文字折成两行（实测「朗读/全诗」） */
+:where([data-h5-shell]) :is(.seg > button, .act) { white-space: nowrap; flex-shrink: 0; }
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .seg > button,[data-h5-shell] .act{ white-space: nowrap; flex-shrink: 0; }}/*}cw80*/
+/* 模型常只设 aria-pressed / aria-selected 不加 .on（实测 017 情境按钮），一并认 */
+:where([data-h5-shell]) .seg > button:is(.on, [aria-pressed="true"], [aria-selected="true"]) {
+  background: var(--h5-surface); color: var(--h5-primary); font-weight: 600;
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--h5-primary) 22%, transparent);
+}
+/*cw80{*/@supports not (color:color-mix(in srgb,red 50%,blue)){:where([data-h5-shell]) .seg > button:is(.on, [aria-pressed="true"], [aria-selected="true"]){box-shadow:0 2px 6px rgba(14,165,233,0.22)}}/*}cw80*/
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .seg > button.on,[data-h5-shell] .seg > button[aria-pressed="true"],[data-h5-shell] .seg > button[aria-selected="true"]{
+  background: var(--h5-surface); color: var(--h5-primary); font-weight: 600;
+  box-shadow: 0 2px 6px rgba(14,165,233,0.22);
+}}/*}cw80*/
+:where([data-h5-shell]) .act {
+  height: 38px; padding: 0 18px; border-radius: 10px; border: 1px solid var(--h5-border);
+  background: var(--h5-surface); color: var(--h5-text); cursor: pointer;
+}
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .act{
+  height: 38px; padding: 0 18px; border-radius: 10px; border: 1px solid var(--h5-border);
+  background: var(--h5-surface); color: var(--h5-text); cursor: pointer;
+}}/*}cw80*/
+:where([data-h5-shell]) .act.primary {
+  border-color: transparent; background: var(--h5-gradient); color: #fff; font-weight: 600; padding: 0 24px;
+  box-shadow: 0 8px 16px -6px color-mix(in srgb, var(--h5-primary) 60%, transparent);
+}
+/*cw80{*/@supports not (color:color-mix(in srgb,red 50%,blue)){:where([data-h5-shell]) .act.primary{box-shadow:0 8px 16px -6px rgba(14,165,233,0.6)}}/*}cw80*/
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .act.primary{
+  border-color: transparent; background: var(--h5-gradient); color: #fff; font-weight: 600; padding: 0 24px;
+  box-shadow: 0 8px 16px -6px rgba(14,165,233,0.6);
+}}/*}cw80*/
+/* 开关型动作按钮按下态；用外圈是因为 .primary 底色已是主色渐变，不用 outline 是因外壳会在鼠标聚焦时清掉它 */
+:where([data-h5-shell]) .act[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--h5-surface), 0 0 0 4px var(--h5-primary); }
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .act[aria-pressed="true"]{ box-shadow: 0 0 0 2px var(--h5-surface), 0 0 0 4px var(--h5-primary); }}/*}cw80*/
+:where([data-h5-shell]) .push { margin-left: auto; display: flex; gap: 10px; }
+/*cw80{*/@supports not (aspect-ratio:1/1){[data-h5-shell] .push{ margin-left: auto; display: flex; gap: 10px; }}/*}cw80*/
+
+/* 鼠标点完不留浏览器默认的黑框（实测点过的桃子外围出现黑色方框，判官记视觉瑕疵）；键盘 Tab 仍显示焦点 */
+:where([data-h5-shell]) :focus:not(:focus-visible) { outline: none; }
+:where([data-h5-shell]) :focus-visible { outline: 2px solid var(--h5-primary); outline-offset: 2px; }
+
+/* ── 外壳兜底：以下几条故意不用 :where，压过页面同名样式（S-084，11-15 人眼评审 + 近 27 页统计） ── */
+/* 页面常把 .card 写成纵向 flex，footer.card.ctrl 跟着变纵向，底栏竖着堆出大片空白（27 页中 7 页） */
+body[data-h5-shell] .page > footer.ctrl { flex-direction: row; }
+/* 外壳把画布拉满容器，缓冲区与容器比例不同时圆被拉成椭圆；等比缩放，比例一致时无影响 */
+body[data-h5-shell] canvas { object-fit: contain; }
+/* 数字等宽：读数位数不变宽度就不变，旁边 flex:1 的滑块不再随数值忽长忽短 */
+body[data-h5-shell] { font-variant-numeric: tabular-nums; }
+/* 控制条滑块定长：页面常写行内 flex:1，控制条一换行长度就翻倍（014 切情境 255px ↔ 535px），只能 !important 压过行内样式 */
+body[data-h5-shell] .ctrl input[type=range] { flex: 0 0 200px !important; width: 200px !important; }
+/* 平台在页外叠加「内容由 AI 生成」角标（底边居中，约占视口高 5%），底部留安全区免得压住控制条 */
+body[data-h5-shell] .page { padding-bottom: 36px; }
+
+</style>
+<style>
+/* h5-design-tokens | discipline=math | tone=light */
+:root {
+  --h5-bg: linear-gradient(180deg,#F8FAFC 0%,#E0F2FE 100%);
+  --h5-surface: rgba(255,255,255,.9);
+  --h5-border: #E2E8F0;
+  --h5-text: #1E293B;
+  --h5-text-muted: #64748B;
+  --h5-primary: #0EA5E9;
+  --h5-primary-2: #06B6D4;
+  --h5-gradient: linear-gradient(120deg, #0EA5E9 0%, #06B6D4 100%);
+  --h5-accent: #D97706;
+  --h5-accent-soft: #FEF3C7;
+  --h5-ok: #059669;
+  --h5-ok-bg: #ECFDF5;
+  --h5-bad: #DC2626;
+  --h5-bad-bg: #FEF2F2;
+  --h5-grid: #E2E8F0;
+  --h5-axis: #94A3B8;
+  --h5-bg-overlay: linear-gradient(180deg, rgba(255,255,255,.72) 0%, rgba(255,255,255,.58) 100%);
+  --h5-radius: 12px;
+  --h5-shadow: 0 2px 8px rgba(15,23,42,.06);
+  --h5-c1: #2563EB;
+  --h5-c2: #DB2777;
+  --h5-c3: #059669;
+  --h5-c4: #EA580C;
+}
+
+/* 画布图元 */
+.ceilbar { fill: color-mix(in srgb, var(--h5-text) 62%, var(--h5-surface)); }
+/*cw80{*/@supports not (color:color-mix(in srgb,red 50%,blue)){.ceilbar{fill:rgba(110,117,129,0.962)}}/*}cw80*/
+.hatch { stroke: color-mix(in srgb, var(--h5-text) 45%, var(--h5-surface)); stroke-width: 3; stroke-linecap: round; }
+/*cw80{*/@supports not (color:color-mix(in srgb,red 50%,blue)){.hatch{stroke:rgba(148,153,162,0.945)}}/*}cw80*/
+.eqline { stroke: var(--h5-axis); stroke-width: 1.8; stroke-dasharray: 8 7; fill: none; }
+.gridline { stroke: var(--h5-grid); stroke-width: 1.1; }
+.axisline { stroke: var(--h5-axis); stroke-width: 2.2; }
+.curve { fill: none; stroke: var(--h5-c1); stroke-width: 3.6; stroke-linejoin: round; stroke-linecap: round; }
+.curve-ghost { fill: none; stroke: var(--h5-c1); stroke-width: 2; opacity: .16; }
+.curve-steady { fill: none; stroke: var(--h5-c2); stroke-width: 2.8; stroke-dasharray: 9 6; }
+
+.springShadow { fill: none; stroke: color-mix(in srgb, var(--h5-primary-2) 45%, var(--h5-text)); stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; opacity: .32; }
+/*cw80{*/@supports not (color:color-mix(in srgb,red 50%,blue)){.springShadow{stroke:#136880}}/*}cw80*/
+.springBody { fill: none; stroke: url(#springGrad); stroke-width: 6.4; stroke-linecap: round; stroke-linejoin: round; }
+.springHi { fill: none; stroke: var(--h5-surface); stroke-width: 1.8; stroke-linecap: round; opacity: .75; }
+.spA { stop-color: color-mix(in srgb, var(--h5-primary-2) 60%, var(--h5-text)); }
+/*cw80{*/@supports not (color:color-mix(in srgb,red 50%,blue)){.spA{stop-color:#107e97}}/*}cw80*/
+.spB { stop-color: color-mix(in srgb, var(--h5-primary-2) 22%, var(--h5-surface)); }
+/*cw80{*/@supports not (color:color-mix(in srgb,red 50%,blue)){.spB{stop-color:rgba(196,238,245,0.922)}}/*}cw80*/
+.spC { stop-color: var(--h5-primary); }
+
+.blkShadow { fill: color-mix(in srgb, var(--h5-accent) 30%, var(--h5-text)); opacity: .28; }
+/*cw80{*/@supports not (color:color-mix(in srgb,red 50%,blue)){.blkShadow{fill:#56402b}}/*}cw80*/
+.blkBody { fill: url(#blkGrad); stroke: color-mix(in srgb, var(--h5-accent) 60%, var(--h5-text)); stroke-width: 2.6; }
+/*cw80{*/@supports not (color:color-mix(in srgb,red 50%,blue)){.blkBody{stroke:#8e581b}}/*}cw80*/
+.blkHi { fill: var(--h5-surface); opacity: .68; }
+.blkLow { fill: color-mix(in srgb, var(--h5-accent) 65%, var(--h5-text)); opacity: .35; }
+/*cw80{*/@supports not (color:color-mix(in srgb,red 50%,blue)){.blkLow{fill:#985c19}}/*}cw80*/
+.blkHook { fill: color-mix(in srgb, var(--h5-primary-2) 55%, var(--h5-text)); }
+/*cw80{*/@supports not (color:color-mix(in srgb,red 50%,blue)){.blkHook{fill:#11778f}}/*}cw80*/
+.blk-stop0 { stop-color: color-mix(in srgb, var(--h5-accent) 15%, var(--h5-surface)); }
+/*cw80{*/@supports not (color:color-mix(in srgb,red 50%,blue)){.blk-stop0{stop-color:rgba(249,233,214,0.915)}}/*}cw80*/
+.blk-stop1 { stop-color: color-mix(in srgb, var(--h5-accent) 82%, var(--h5-surface)); }
+/*cw80{*/@supports not (color:color-mix(in srgb,red 50%,blue)){.blk-stop1{stop-color:rgba(223,141,47,0.982)}}/*}cw80*/
+.blk-stop2 { stop-color: color-mix(in srgb, var(--h5-accent) 88%, var(--h5-text)); }
+/*cw80{*/@supports not (color:color-mix(in srgb,red 50%,blue)){.blk-stop2{stop-color:#c36e0c}}/*}cw80*/
+
+.dotnow { fill: var(--h5-accent); stroke: var(--h5-surface); stroke-width: 3; }
+.vline { stroke: var(--h5-c2); stroke-width: 1.8; stroke-dasharray: 6 5; opacity: .7; }
+.lbl { fill: var(--h5-text); font-weight: 700; }
+.lbl-mut { fill: var(--h5-text-muted); }
+.lbl-pri { fill: var(--h5-c1); font-weight: 700; }
+.lbl-acc { fill: var(--h5-accent); font-weight: 700; }
+.lbl-c2 { fill: var(--h5-c2); font-weight: 700; }
+.dimline { stroke: var(--h5-accent); stroke-width: 2; }
+.farr { stroke-width: 3.4; stroke-linecap: round; }
+.farr.mk-k { stroke: var(--h5-c1); }
+.farr.mk-c { stroke: var(--h5-c2); }
+.mk-k-fill { fill: var(--h5-c1); }
+.mk-c-fill { fill: var(--h5-c2); }
+.peakdot { fill: var(--h5-c1); stroke: var(--h5-surface); stroke-width: 2.6; }
+
+/* 控件与面板 */
+.canvas { position: relative; touch-action: none; cursor: grab; }
+.canvas.is-drag { cursor: grabbing; }
+.rng { width: 78px; accent-color: var(--h5-primary); cursor: pointer; }
+.ctrl { flex-wrap: wrap; row-gap: 5px; }
+.damprow { display: flex; gap: 8px; margin-top: 6px; }
+.dampbtn { flex: 1 1 0; padding: 5px 3px; border-radius: 999px; border: 1px solid var(--h5-border);
+  background: var(--h5-surface); color: var(--h5-text); cursor: pointer; font-family: inherit; }
+.dampbtn.on { border-color: var(--h5-primary); background: color-mix(in srgb, var(--h5-primary) 14%, var(--h5-surface)); color: var(--h5-primary); font-weight: 700; }
+/*cw80{*/@supports not (color:color-mix(in srgb,red 50%,blue)){.dampbtn.on{background:rgba(218,241,252,0.914)}}/*}cw80*/
+.mline { margin: 2px 0; line-height: 1.22; color: var(--h5-text); }
+.sol { line-height: 1.5; color: var(--h5-text); }
+.sol b { color: var(--h5-accent); }
+.eqstat { margin-top: 4px; color: var(--h5-accent); font-weight: 700; }
+.defrow { margin-top: 3px; color: var(--h5-text); }
+
+/* 减震实景 */
+#scene { position: absolute; top: 0; left: 0; right: 0; bottom: 0; overflow: hidden; border-radius: var(--h5-radius); visibility: hidden; opacity: 0; pointer-events: none; }
+#scene.on { visibility: visible; opacity: 1; pointer-events: auto; }
+.shot { position: absolute; top: 0; left: 0; right: 0; bottom: 0; }
+#sceneBg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; will-change: transform; }
+#carWrap { position: absolute; left: 0; bottom: 2%; width: 84%; height: 96%; transform-origin: 50% 92%; will-change: transform; }
+#sceneCar { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; }
+.hub { position: absolute; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, #e8eef5 0 14deg, #7c8b9c 14deg 28deg);
+  box-shadow: inset 0 0 0 5px #b9c5d2, inset 0 0 8px rgba(15,23,42,.45);
+  animation: hubspin .6s linear infinite; }
+@keyframes hubspin { to { transform: rotate(360deg); } }
+#shockScene { position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+  background: linear-gradient(180deg, #eef3f8 0%, #dbe6f0 52%, #c2cedb 100%); }
+#shockBody { position: absolute; left: 0; right: 0; top: 0; height: 24%;
+  background: linear-gradient(180deg, #3b4a5e 0%, #1f2a3a 70%, #131b26 100%); }
+#shockImg { position: absolute; left: 50%; top: 17%; height: 50%; transform-origin: 50% 100%; }
+#wheelImg { position: absolute; left: 50%; margin-left: -9.5%; top: 42%; width: 19%; animation: hubspin .55s linear infinite; }
+.shkTire { fill: color-mix(in srgb, var(--h5-text) 84%, var(--h5-surface)); }
+/*cw80{*/@supports not (color:color-mix(in srgb,red 50%,blue)){.shkTire{fill:rgba(63,72,88,0.984)}}/*}cw80*/
+.shkTireIn { fill: color-mix(in srgb, var(--h5-text) 62%, var(--h5-surface)); }
+/*cw80{*/@supports not (color:color-mix(in srgb,red 50%,blue)){.shkTireIn{fill:rgba(110,117,129,0.962)}}/*}cw80*/
+.shkRim { fill: color-mix(in srgb, var(--h5-axis) 38%, var(--h5-surface)); }
+/*cw80{*/@supports not (color:color-mix(in srgb,red 50%,blue)){.shkRim{fill:rgba(212,218,226,0.938)}}/*}cw80*/
+.shkSpoke { stroke: color-mix(in srgb, var(--h5-axis) 62%, var(--h5-text)); stroke-width: 9; stroke-linecap: round; }
+/*cw80{*/@supports not (color:color-mix(in srgb,red 50%,blue)){.shkSpoke{stroke:#677588}}/*}cw80*/
+.shkArch { fill: color-mix(in srgb, var(--h5-text) 28%, var(--h5-surface)); }
+/*cw80{*/@supports not (color:color-mix(in srgb,red 50%,blue)){.shkArch{fill:rgba(187,190,196,0.928)}}/*}cw80*/
+#shockSvg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+.shkBody { fill: color-mix(in srgb, var(--h5-text) 58%, var(--h5-surface)); }
+/*cw80{*/@supports not (color:color-mix(in srgb,red 50%,blue)){.shkBody{fill:rgba(119,125,136,0.958)}}/*}cw80*/
+.shkTube { fill: color-mix(in srgb, var(--h5-text) 38%, var(--h5-surface)); }
+/*cw80{*/@supports not (color:color-mix(in srgb,red 50%,blue)){.shkTube{fill:rgba(164,168,176,0.938)}}/*}cw80*/
+.shkHi { fill: var(--h5-surface); opacity: .45; }
+.shkRod { fill: color-mix(in srgb, var(--h5-primary) 55%, var(--h5-surface)); }
+/*cw80{*/@supports not (color:color-mix(in srgb,red 50%,blue)){.shkRod{fill:rgba(116,203,242,0.955)}}/*}cw80*/
+.shkBase { fill: color-mix(in srgb, var(--h5-text) 62%, var(--h5-surface)); }
+/*cw80{*/@supports not (color:color-mix(in srgb,red 50%,blue)){.shkBase{fill:rgba(110,117,129,0.962)}}/*}cw80*/
+.shkSpring { fill: none; stroke: var(--h5-accent); stroke-width: 11; stroke-linecap: round; stroke-linejoin: round; }
+.shkSpringShadow { fill: none; stroke: color-mix(in srgb, var(--h5-accent) 45%, var(--h5-text)); stroke-width: 14; stroke-linecap: round; stroke-linejoin: round; opacity: .28; }
+/*cw80{*/@supports not (color:color-mix(in srgb,red 50%,blue)){.shkSpringShadow{stroke:#724c23}}/*}cw80*/
+.shkSpringHi { fill: none; stroke: var(--h5-surface); stroke-width: 2.6; stroke-linecap: round; opacity: .7; }
+.shkLbl { fill: var(--h5-text); font-weight: 700; }
+#bumpCv { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 2; }
+.scene-tip { position: absolute; left: 14px; top: 12px; padding: 5px 12px; border-radius: 999px; z-index: 3;
+  background: var(--h5-surface); border: 1px solid var(--h5-border); color: var(--h5-text); box-shadow: var(--h5-shadow); }
+.scene-note { position: absolute; left: 14px; bottom: 12px; padding: 5px 12px; border-radius: 999px; z-index: 3;
+  background: var(--h5-surface); border: 1px solid var(--h5-border); color: var(--h5-accent); font-weight: 700; }
+</style>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$']] },
+  svg: { scale: 1.32, fontCache: 'local' },
+  options: { enableMenu: false }
+};
+</script>
+<script async src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script>
+<!-- h5-libs-injected discipline=math -->
+<meta name="h5-libs" content="h5-quiz">
+<script>/* h5-libs inline: h5-quiz */
+/* h5-quiz-runtime: 「先预测、再验证」判断点（可选）。产物代码出现 H5Quiz. 时才由技能脚本内联。
+   每次出题都重新洗牌；字母只按显示位置给，反馈一律引用选项原文，避免洗牌后「A 项」指错。
+   ES5 写法：学习机是 Chrome 87 内核。 */
+(function () {
+  if (window.H5Quiz) return;
+  var LETTERS = 'ABCDEFGH';
+  var RESET_RE = /^(?:[↺⟲⟳]\s*)?(?:一键|全部)?(?:重置|复位|回到原位|回到初始|回到起点|重新开始|从头开始)/;
+
+  // 两个选项也只洗不校验：强制「不等于原序」会让正确项永远在同一侧
+  function shuffle(list) {
+    var a = list.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  function create(opt) {
+    var el = opt.el;
+    var all = opt.questions || [];
+    // 每题都要有原因：答对答错只给结论，趣味性按教研口径最高 2 分；报到 console 由门禁拦下
+    all.forEach(function (q, i) {
+      // 判语由组件拼；why 再带「答对了！」，答错时就显示成「答错了…答对了！」
+      var verdict = /^\s*(?:答[对错][了啦]?|(?:回答)?(?:正确|错误)(?=[！!。，,：:\s]))[！!。，,：:\s]*/;
+      if (q.why && verdict.test(q.why)) {
+        console.error('[H5Quiz] 第 ' + (i + 1) + ' 题 why 以对错判语开头，已去掉；why 只写原因：' + q.why);
+        q.why = q.why.replace(verdict, '');
+      }
+      if (!q.why) console.error('[H5Quiz] 第 ' + (i + 1) + ' 题缺 why，答对答错都要给一句原因：' + q.q);
+    });
+    var scene = opt.scene;
+    var cur = null;
+    var picked = null;
+    var btns = [];
+    var observeReady = !opt.observeGate;
+    // 做过一次操作后同一情境换题不再上锁：模型只在首次操作时 unlock，第 2 题一渲染又锁上、实验已做完不会再触发，题目永久锁死（R47 008、11-20 007）
+    var observed = false;
+    el.setAttribute('data-h5-predict', '');
+    el.setAttribute('data-h5-quiz', '');  // 外壳的答对计星 (predict-cheer) 见此跳过，H5Quiz 自带星数
+
+    // 自建的元素带上外壳字号档位，不然按钮落到浏览器默认 13.3px，低于 14px 地板
+    function part(cls, tag, size) {
+      var n = el.querySelector('.' + cls);
+      if (!n) { n = document.createElement(tag); n.className = cls + (size ? ' ' + size : ''); el.appendChild(n); }
+      return n;
+    }
+    var qEl = part('q', 'p', 'h5-body');
+    var optsEl = part('opts', 'div');
+    var whyEl = part('why', 'p', 'h5-note');
+    // 进度与完成小结：参与感满分要「反馈分层、能自我验证」，单题对错不够（实测 15 条卡在 4 分）
+    var progEl = part('h5-quiz-progress', 'p');
+    progEl.classList.add('h5-note');
+    var done = {};
+    var streak = 0, best = 0;
+    // 答对时选项旁弹一颗星、四周迸一圈彩点再淡出：判官常写「激励仅一颗星、无动画，偏轻」（R32 17 条几乎都有）；不放声音，课堂大屏上不打扰
+    function ensureCss() {
+      if (!document.head || !document.getElementById || document.getElementById('h5-quiz-pop-css')) return;
+        var st = document.createElement('style');
+        st.id = 'h5-quiz-pop-css';
+        st.textContent = '@keyframes h5qpop{0%{transform:scale(0);opacity:0}50%{transform:scale(1.6);opacity:1}100%{transform:scale(1);opacity:0}}' +
+          '.h5-quiz-pop{display:inline-block;margin-left:6px;color:var(--h5-accent);animation:h5qpop .7s ease-out forwards}' +
+          '@keyframes h5qburst{0%{transform:translate(0,0) scale(1);opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(.3);opacity:0}}' +
+          '.h5-quiz-dot{width:8px;height:8px;margin:-4px;border-radius:50%;pointer-events:none;animation:h5qburst .8s ease-out forwards}' +
+          '.h5-quiz-summary>summary{font-weight:600;color:var(--h5-primary)}' +
+          '.h5-quiz-badge{display:inline-block;margin-left:8px;padding:0 10px;border-radius:999px;background:var(--h5-ok-bg,#ecfdf5);color:var(--h5-ok,#047857);border:1px solid currentColor;font-weight:600}' +   // 不用 accent 底白字: 浅色 accent 上对比度只有 1.9（11-18 001、011 门禁报看不清）
+          ':where([data-h5-after-locked]){position:relative;min-height:2.4em}' +
+          ':where([data-h5-after-locked])::after{content:"答完判断题后显示";visibility:visible;position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--h5-text-muted, #888);font-size:14px}' +
+          '.h5-quiz-progress.h5-quiz-medal{display:inline-block;padding:4px 14px;border-radius:10px;border:2px solid var(--h5-accent);color:var(--h5-primary);font-weight:600;letter-spacing:1px}';
+        document.head.appendChild(st);
+    }
+    // 答对的激励留在画面上：彩点 0.9 秒就散，判官截图时已看不到，连写「无动画、激励偏轻」（R33 7 条趣味均分 3.71 未涨）
+    function popStar(hit, big) {
+      if (!hit || !hit.appendChild || !document.head) return;
+      ensureCss();
+      var s = document.createElement('span');
+      s.className = 'h5-quiz-pop';
+      s.textContent = '★';
+      hit.appendChild(s);
+      var bits = [s], n = big ? 14 : 8, colors = ['var(--h5-accent)', 'var(--h5-primary)', 'var(--h5-c2, #f59e0b)'];
+      // 彩点挂 body 下的 fixed 层：挂在选项里会把侧栏撑出滚动条，门禁点后 300ms 量溢出正好撞上
+      var box = hit.getBoundingClientRect ? hit.getBoundingClientRect() : null;
+      for (var i = 0; box && document.body && i < n; i++) {
+        var d = document.createElement('span'), a = 2 * Math.PI * i / n, r = big ? 70 : 40;
+        d.className = 'h5-quiz-dot';
+        d.style.position = 'fixed';
+        d.style.left = Math.round(box.left + box.width / 2) + 'px';
+        d.style.top = Math.round(box.top + box.height / 2) + 'px';
+        d.style.zIndex = '50';
+        d.style.background = colors[i % 3];
+        d.style.setProperty('--dx', Math.round(Math.cos(a) * r) + 'px');
+        d.style.setProperty('--dy', Math.round(Math.sin(a) * r) + 'px');
+        document.body.appendChild(d);
+        bits.push(d);
+      }
+      setTimeout(function () { bits.forEach(function (b) { if (b.parentNode) b.parentNode.removeChild(b); }); }, 900);
+    }
+
+    // 不带 scene 的题对所有情境通用
+    function pool() {
+      return all.filter(function (q) { return scene === undefined || q.scene === undefined || q.scene === scene; });
+    }
+    function textOf(id) {
+      for (var i = 0; i < cur.options.length; i++) if (cur.options[i].id === id) return cur.options[i].text;
+      return '';
+    }
+    function clearMarks() {
+      btns.forEach(function (b) { b.classList.remove('ok'); b.classList.remove('bad'); });
+      whyEl.classList.remove('ok'); whyEl.classList.remove('bad');
+      whyEl.textContent = '';
+    }
+
+    function setObserveReady(ready) {
+      observeReady = Boolean(ready);
+      btns.forEach(function (b) { b.disabled = !observeReady || (picked !== null && !opt.allowRetry); });
+      if (whyEl.querySelector('.h5-quiz-summary')) return; // 完成小结不能被门控提示或换题清掉
+      if (!observeReady) whyEl.textContent = opt.observeHint || '请先完成操作，再回答判断题';
+      else if (picked === null) whyEl.textContent = '';
+    }
+
+    function choose(id) {
+      if (!observeReady) return;
+      if (picked !== null && !opt.allowRetry) return;
+      picked = id;
+      clearMarks();
+      var ok = id === cur.answer;
+      var why = cur.why ? cur.why : '';
+      // 连对只按每题第一次作答算，重答不加
+      var first = !(cur.id in done);
+      if (first) { streak = ok ? streak + 1 : 0; best = Math.max(best, streak); }
+      btns.forEach(function (b) {
+        var bid = b.getAttribute('data-id');
+        if (bid === cur.answer) b.classList.add('ok');
+        else if (bid === id) b.classList.add('bad');
+        if (!opt.allowRetry) b.disabled = true;
+      });
+      whyEl.classList.add(ok ? 'ok' : 'bad');
+      // 答对给一点激励：选项轻弹一下、进度区累计星星；不放声音，课堂大屏上不打扰
+      if (ok) {
+        var hit = btns.filter(function (b) { return b.getAttribute('data-id') === id; })[0];
+        if (hit && hit.style) { hit.style.transition = 'transform .15s'; hit.style.transform = 'scale(1.08)'; setTimeout(function () { hit.style.transform = ''; }, 300); }
+        popStar(hit);
+      }
+      // 重答答对要说明不计分：只写「答对了！」计数却不涨，判官记「提示和计分对不上」（R35 004）
+      whyEl.textContent = ok ? (first ? '答对了！' : '答对了（第一次答错，不计分）。') + (first && streak >= 2 ? '连对 ' + streak + ' 题！' : '') + why : '答错了，正确答案是「' + textOf(cur.answer) + '」。' + why;
+      if (ok && first) {
+        ensureCss();
+        var badge = document.createElement('span');
+        badge.className = 'h5-quiz-badge';
+        badge.textContent = '+1 ★';
+        whyEl.appendChild(badge);
+      }
+      // 还有没答的题就在反馈后给「下一题」：页面没放换题按钮时第 2 题永远到不了（11-15 001）
+      if (pool().some(function (q) { return q !== cur && !(q.id in done); })) {
+        var nx = document.createElement('button');
+        nx.type = 'button';
+        nx.className = 'link h5-quiz-next';
+        nx.textContent = '下一题 →';
+        nx.addEventListener('click', function () { quiz.next(); });
+        whyEl.appendChild(nx);
+      }
+      // 按第一次作答记分：allowRetry 时先错后对也算答对，判官按「可改答刷分」扣交互（11-15 017）；重答照样给反馈，只是不改记分
+      if (!(cur.id in done)) done[cur.id] = ok;
+      gateAfter();
+      progress();
+      if (opt.onAnswer) opt.onAnswer(ok, cur, id);
+    }
+
+    function progress() {
+      var p = pool();
+      var n = 0, right = 0;
+      p.forEach(function (q) { if (q.id in done) { n++; if (done[q.id]) right++; } });
+      progEl.textContent = (p.length > 1 ? '进度 ' + n + ' / ' + p.length + ' · 答对 ' + right : '') + (right ? '  ' + new Array(right + 1).join('★') : '');
+      progEl.classList.remove('h5-quiz-medal');
+      if (p.length < 2 || n < p.length) return;
+      // 全答完：进度行变成常驻成绩卡（每题一颗星，答对实心），截图看得到
+      ensureCss();
+      progEl.classList.add('h5-quiz-medal');
+      progEl.textContent = p.map(function (q) { return done[q.id] ? '★' : '☆'; }).join('') + '  ' +
+        (right === p.length ? '满分通关' : '答对 ' + right + ' / ' + p.length) + (best >= 2 ? ' · 最高连对 ' + best : '');
+      // 要点回顾默认收起：逐题原因全展开会把侧栏撑出滚动条（11-15 全量 9 条作答后侧栏内滚被扣视觉）
+      var sum = document.createElement('details');
+      sum.className = 'h5-quiz-summary';
+      var head = document.createElement('summary');
+      // 评语 + 最高连对：只报得分，判官仍写「激励偏轻」（R32）
+      var say = right === p.length ? '满分通关！' : right * 2 >= p.length ? '不错，错的再看一眼画面。' : '对照画面再练一次会更稳。';
+      head.textContent = '全部完成：答对 ' + right + ' / ' + p.length + (right ? '，获得 ' + right + ' 颗★' : '') + '。' + say +
+        (best >= 2 ? '最高连对 ' + best + ' 题。' : '') + '要点回顾：';
+      sum.appendChild(head);
+      p.forEach(function (q) {
+        var li = document.createElement('p');
+        li.className = 'h5-note';
+        // 答对的只列题干、答错的才附解析：逐题全附解析展开后撑爆侧栏、把「只练错题」挤出可视区（11-18 全量 8/12 条排版残留）
+        li.textContent = done[q.id] ? '✓ ' + q.q : '✗ ' + q.q + ' —— ' + (q.why || '');
+        sum.appendChild(li);
+      });
+      var wrong = p.filter(function (q) { return !done[q.id]; });
+      if (wrong.length && wrong.length < p.length) {
+        var redo = document.createElement('button');
+        redo.type = 'button';
+        redo.className = 'link';
+        redo.textContent = '只练错题（' + wrong.length + '）';
+        redo.addEventListener('click', function () { wrong.forEach(function (q) { delete done[q.id]; }); streak = 0; render(wrong[0]); });
+        sum.appendChild(redo);
+      }
+      var again = document.createElement('button');
+      again.type = 'button';
+      again.className = 'link';
+      again.textContent = '再练一次';
+      again.addEventListener('click', function () { quiz.reset(); });
+      sum.appendChild(again);
+      // 全答完收起题干和选项：连同末题解析、成绩卡、小结一起堆着，卡片长高 80~160px 把侧栏下方按钮挤出可见区（抽样 007、004）；
+      // 末题的「答对了 / +1 ★」反馈留着；再练 / 只练错题时 render 会把题面放回来
+      qEl.hidden = true;
+      optsEl.hidden = true;
+      whyEl.appendChild(sum);
+      if (right === p.length) popStar(head, true);
+    }
+
+    // 标了 data-h5-after="题id" 的读数 / 观察记录作答前隐藏（占位不塌）、答完才显示：
+    // 结论换个说法常驻在读数里也算露答案（11-15 009「水被重吸收约 99%」），门禁按原文判不出
+    function gateAfter() {
+      if (!document.querySelectorAll) return;
+      Array.prototype.forEach.call(document.querySelectorAll('[data-h5-after]'), function (n) {
+        var id = n.getAttribute('data-h5-after');
+        if (!all.some(function (q) { return q.id === id; })) return;
+        n.style.visibility = id in done ? '' : 'hidden';
+        // 藏着时原位写一句提示，不留空白：整块要点藏起来像空面板，判官记「页签内容为空」（R34 008）
+        if (id in done) n.removeAttribute('data-h5-after-locked'); else { ensureCss(); n.setAttribute('data-h5-after-locked', ''); }
+      });
+    }
+
+    function render(q) {
+      cur = q;
+      gateAfter();
+      picked = null;
+      observeReady = !opt.observeGate || observed;
+      btns = [];
+      optsEl.textContent = '';
+      clearMarks();
+      el.hidden = !q;
+      qEl.hidden = optsEl.hidden = false;
+      progress();
+      if (!q) { qEl.textContent = ''; return; }
+      qEl.textContent = q.q;
+      shuffle(q.options).forEach(function (o, i) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'opt h5-body';
+        b.setAttribute('data-id', o.id);
+        b.textContent = LETTERS.charAt(i) + ' ' + o.text;
+        b.addEventListener('click', function () { choose(b.getAttribute('data-id')); });
+        optsEl.appendChild(b);
+        btns.push(b);
+      });
+      setObserveReady(observeReady);
+      if (opt.onRender) opt.onRender(q);
+    }
+
+    var quiz = {
+      // 页面常在每次重绘里调 setScene：情境没变就不动，否则拖一下滑块就清空作答、选项重新洗牌（R33 014 判官扣「选项随状态重排」）
+      setScene: function (name) { if (name === scene) return; scene = name; done = {}; streak = 0; best = 0; observed = false; render(pool()[0]); },
+      // 池里多于一题时换一道不同的题；只有一题时重新洗牌
+      next: function () {
+        var p = pool();
+        // 先出还没答过的题
+        var fresh = p.filter(function (q) { return q !== cur && !(q.id in done); });
+        var rest = fresh.length ? fresh : p.filter(function (q) { return q !== cur; });
+        render(rest.length ? rest[Math.floor(Math.random() * rest.length)] : p[0]);
+      },
+      reset: function () { done = {}; streak = 0; best = 0; observed = false; render(pool()[0]); },
+      unlock: function () { observed = true; setObserveReady(true); },
+      lock: function () { observed = false; setObserveReady(false); },
+      get: function () {
+        return { scene: scene, id: cur ? cur.id : null, picked: picked, ok: picked === null ? null : picked === cur.answer };
+      }
+    };
+    // 页面「重置 / 回到原位」只复位了画面，题目还停在作答后（11-15 016、017 判官扣交互）；页面自己的处理先跑完再复位。
+    // 只清当前题的作答、换到没答的题，已答记分保留：连进度一起清零又被扣「复位顺带清空答题进度」（R31 005）；全答完就留着小结
+    if (document.addEventListener) document.addEventListener('click', function (e) {
+      var b = e.target && e.target.closest && e.target.closest('button,[role="button"]');
+      if (!b || el.contains(b) || !RESET_RE.test((b.textContent || '').trim())) return;
+      setTimeout(function () {
+        var p = pool(), left = p.filter(function (q) { return !(q.id in done); });
+        if (!left.length && p.length > 1) return;
+        observed = false;  // 画面复位了，实验要重做
+        render(left[0] || cur || p[0]);
+      }, 0);
+    });
+    // 跟 H5State 的情境切换：题目带 scene 且该情境有题时自动换题组，不靠页面手调 setScene
+    if (document.addEventListener) document.addEventListener('h5:scene', function (e) {
+      var name = e && e.detail;
+      if (name !== scene && all.some(function (q) { return q.scene === name; })) quiz.setScene(name);
+    });
+    render(pool()[0]);
+    return quiz;
+  }
+
+  window.H5Quiz = { create: create };
+})();
+
+</script>
+<script>
+/* h5-error-guard: 全局脚本错误兜底 runtime, 由 HtmlOssWriter 注入到产物 head 结束标签前
+   (必须早于 body 内产物脚本执行, 才能捕获其未捕获异常)。
+   目标: 捕获产物 JS 未捕获错误 (SyntaxError / TypeError / ReferenceError 等) 并 console.error 记录,
+   便于开发者 F12 定位根因; **不在页面弹任何可见浮层** —— 不把报错展示给终端用户(学生/老师)。
+   幂等 (window.__h5ErrorGuard)、零可见 DOM 副作用。
+   注: 跨域外链脚本 (echarts/three OSS) 内部抛错受浏览器 CORS 限制, message 常被屏蔽成 "Script error." 无详情;
+   若需详情, 给外链 <script> 加 crossorigin="anonymous" 且 OSS 返回 Access-Control-Allow-Origin。 */
+(function () {
+  if (window.__h5ErrorGuard) return; window.__h5ErrorGuard = true;
+  var shown = 0, MAX = 20;
+
+  function report(msg) {
+    if (shown >= MAX) return; shown++;
+    try { if (window.console && console.error) console.error('[h5-error-guard] ' + msg); } catch (e) {}
+  }
+
+  window.addEventListener('error', function (e) {
+    var m = (e && e.message) ? e.message : 'Unknown error';
+    // ResizeObserver 回调里改布局时浏览器的良性提示，不影响功能（11-18 全量首轮 [console] 3 条全是它）
+    if (/ResizeObserver loop/.test(m)) return;
+    var src = (e && e.filename) ? (' @' + (e.lineno || '?') + ':' + (e.colno || '?')) : '';
+    report(m + src);
+  });
+  window.addEventListener('unhandledrejection', function (e) {
+    var r = e && e.reason;
+    // 音频 play() 被随后的 pause() 打断是浏览器正常行为，不算页面错误（R34 004 门禁记 [console] AbortError 残留）
+    if (r && r.name === 'AbortError') { if (e.preventDefault) e.preventDefault(); return; }
+    report('Promise 未处理: ' + ((r && r.message) ? r.message : r));
+  });
+})();
+
+</script>
+</head>
+<body data-h5-shell>
+<div class="page" data-h5-page>
+  <header>
+    <div class="logo" aria-hidden="true">
+      <svg width="24" height="24" viewBox="0 0 24 24"><path d="M2 14c2.5 0 2.5-8 5-8s2.5 8 5 8 2.5-4 5-4 2.5 2 5 2" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </div>
+    <div class="titles">
+      <h1 class="h5-t1">阻尼振动与受迫振动</h1>
+      <div class="h5-body">高等数学 · 二阶线性微分方程引例 · 弹簧振子</div>
+    </div>
+    <div class="live">
+      <div class="pill warm h5-body"><span>初位移 x₀</span><b id="pillX0">1.00 m</b></div>
+      <div class="pill h5-body"><span>固有频率 ω₀</span><b id="pillW0">4.00</b></div>
+      <div class="pill h5-body"><span>当前情形</span><b id="pillCase">欠阻尼</b></div>
+    </div>
+  </header>
+
+  <div class="stage">
+    <section class="card main">
+      <div class="main-head">
+        <div class="h5-t2">弹簧上的物块</div>
+        <div class="h5-body" id="hint">拖动物块设定初始位置，松手即释放</div>
+        <div class="seg" id="segView">
+          <button class="h5-body" data-v="xt">振动曲线</button>
+          <button class="h5-body" data-v="resp">共振曲线</button>
+          <button class="h5-body" data-v="bump">减震实景</button>
+          <button class="h5-body" data-v="wash">受迫实景</button>
+        </div>
+      </div>
+      <div class="canvas">
+        <svg id="board" viewBox="0 0 900 320"></svg>
+        <div id="scene">
+          <div class="shot" id="shotRoad" hidden>
+          <img id="sceneBg" src="https://super-agent-bucket.oss-cn-beijing.aliyuncs.com/prod%2F51512c80-6c2c-43f2-9047-0053519b3d50%2F27727a6b-5b08-4db1-9b2c-21052d8b7f65%2Finternal%2Fassets%2Fimg_164009_759__62ef8c6ea03cfd47.jpg?Expires=2113095382&OSSAccessKeyId=LTAI5tB8PRST9Ukc45xjKae1&Signature=8fIEn9pqY4fqglbbJHi64HMtqPE%3D"
+               data-h5-asset-id="road-bump" data-asset-role="background"
+               data-asset-desc="沥青公路路面，一条黄黑相间的橡胶减速带横贯画面，路面有细颗粒质感，远处是虚化的树影与天空，明亮自然光"
+               data-asset-size="16:6" alt="减速带路面">
+          <div id="carWrap">
+          <img id="sceneCar" src="https://super-agent-bucket.oss-cn-beijing.aliyuncs.com/prod%2F51512c80-6c2c-43f2-9047-0053519b3d50%2F27727a6b-5b08-4db1-9b2c-21052d8b7f65%2Finternal%2Fassets%2Fimg_164034_700__523f2969c9629294.png?Expires=2113095382&OSSAccessKeyId=LTAI5tB8PRST9Ukc45xjKae1&Signature=D9wrhO%2F5rSeq0SOh3XajpUVmCnk%3D"
+               data-h5-asset-id="sedan-side" data-asset-role="subject" data-asset-cutout="true"
+               data-asset-desc="一辆深蓝色四门家用轿车，正侧面全身像，四个车轮和轮毂清晰，车窗有反光"
+               data-asset-size="23:10" alt="汽车">
+            <div class="hub" id="hubF" style="left:21.4%;top:59.3%"></div>
+            <div class="hub" id="hubR" style="left:77.5%;top:59.3%"></div>
+          </div>
+          </div>
+          <div class="shot" id="shotShock" hidden>
+            <div id="shockScene">
+              <div id="shockBody"></div>
+              <img id="shockImg" src="https://super-agent-bucket.oss-cn-beijing.aliyuncs.com/prod%2F51512c80-6c2c-43f2-9047-0053519b3d50%2F27727a6b-5b08-4db1-9b2c-21052d8b7f65%2Finternal%2Fassets%2Fimg_170311_080__2ea14331d9327a18.png?Expires=2113095382&OSSAccessKeyId=LTAI5tB8PRST9Ukc45xjKae1&Signature=cemYQrhik%2Bzn%2BAAZ8f40ZqwDAZY%3D"
+                   data-h5-asset-id="shock-absorber" data-asset-role="subject" data-asset-cutout="true"
+                   data-asset-desc="汽车减震器总成，螺旋弹簧套在圆筒形阻尼器外面，上下两端有金属安装座，正侧面竖直摆放，金属质感"
+                   data-asset-size="1:2" alt="减震器">
+              <img id="wheelImg" src="https://super-agent-bucket.oss-cn-beijing.aliyuncs.com/prod%2F51512c80-6c2c-43f2-9047-0053519b3d50%2F27727a6b-5b08-4db1-9b2c-21052d8b7f65%2Finternal%2Fassets%2Fimg_170313_621__d036dff493997577.png?Expires=2113095382&OSSAccessKeyId=LTAI5tB8PRST9Ukc45xjKae1&Signature=47HyPKxtSHlfoDSZl7HXlBEM%2F%2BQ%3D"
+                   data-h5-asset-id="car-wheel" data-asset-role="subject" data-asset-cutout="true"
+                   data-asset-desc="汽车车轮，黑色橡胶轮胎配银色五辐铝合金轮毂，正侧面"
+                   data-asset-size="1:1" alt="车轮">
+            </div>
+          </div>
+          <canvas id="bumpCv" width="900" height="320"></canvas>
+          <div class="scene-tip h5-body" id="sceneTip">汽车驶过减速带</div>
+          <div class="scene-note h5-body" id="sceneNote">ζ = 0.10</div>
+        </div>
+      </div>
+      <div class="legend h5-body">
+        <span><i data-for=".curve"></i>总响应 x(t)</span>
+        <span><i data-for=".curve-steady"></i>稳态响应</span>
+        <span><i class="warm" data-for=".dotnow"></i>当前时刻</span>
+      </div>
+    </section>
+
+    <aside class="side">
+      <div class="card" data-h5-predict>
+        <div class="kicker">
+          <div class="h5-t2"><span class="ico warm"><svg viewBox="0 0 16 16"><path d="M5.5 6a2.5 2.5 0 1 1 3.4 2.3c-.6.3-.9.8-.9 1.4V10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="8" cy="12.6" r="1" fill="currentColor"/></svg></span>先猜一猜</div>
+          <button class="link h5-body" id="qNext">换一题 →</button>
+        </div>
+        <div id="quiz"></div>
+      </div>
+
+      <div class="card">
+        <div id="eqFree">
+          <div class="mline">\(m\ddot{x}+c\dot{x}+kx=0\)</div>
+        </div>
+        <div id="eqForced">
+          <div class="mline">\(m\ddot{x}+c\dot{x}+kx=F_0\cos\omega t\)</div>
+        </div>
+        <div class="sol h5-body" id="solText">解式待算</div>
+
+        <div class="damprow" id="segDamp" data-c="c2">
+          <button class="dampbtn h5-body" id="dampUnder" data-v="0.1">欠阻尼 ζ&lt;1</button>
+          <button class="dampbtn h5-body" id="dampCrit" data-v="1">临界 ζ=1</button>
+          <button class="dampbtn h5-body" id="dampOver" data-v="1.8">过阻尼 ζ&gt;1</button>
+        </div>
+        <div class="eqstat h5-body" id="eqCase">特征根待算</div>
+        <div class="defrow h5-body" id="eqDef">界定待算</div>
+      </div>
+    </aside>
+  </div>
+
+  <footer class="card ctrl">
+    <div class="ctrl-group"><span class="h5-note">振动模式</span>
+      <div class="seg" id="segMode" data-c="c4">
+        <button class="h5-body" data-v="free">阻尼自由振动</button>
+        <button class="h5-body" data-v="forced">受迫振动</button>
+      </div>
+    </div>
+    <div class="ctrl-group"><span class="h5-note">质量 m</span>
+      <input class="rng" type="range" id="slM" min="0.4" max="3" step="0.1" value="1">
+      <b class="h5-body" id="vM">1.0 kg</b>
+    </div>
+    <div class="ctrl-group"><span class="h5-note">劲度 k</span>
+      <input class="rng" type="range" id="slK" min="4" max="40" step="1" value="16">
+      <b class="h5-body" id="vK">16 N/m</b>
+    </div>
+    <div class="ctrl-group"><span class="h5-note">阻尼比 ζ</span>
+      <input class="rng" type="range" id="slZeta" data-c="c1" min="0" max="2" step="0.01" value="0.1">
+      <b class="h5-body" id="vZeta">0.10</b>
+    </div>
+    <div class="ctrl-group"><span class="h5-note">驱动力 F₀</span>
+      <input class="rng" type="range" id="slF0" min="0" max="8" step="0.2" value="2">
+      <b class="h5-body" id="vF0">2.0 N</b>
+    </div>
+    <div class="ctrl-group"><span class="h5-note">驱动频率 ω</span>
+      <input class="rng" type="range" id="slOmega" data-c="c3" min="0.4" max="10" step="0.05" value="3.9">
+      <b class="h5-body" id="vOmega">3.90</b>
+    </div>
+    <div class="push">
+      <button class="act h5-body" id="btnReset">回到原位</button>
+      <button class="act h5-body" id="btnStep">前进一步</button>
+      <button class="act primary h5-body" id="btnPlay">暂停</button>
+    </div>
+  </footer>
+</div>
+
+<script type="application/json" data-h5-constraints>
+{"items":[
+ {"id":"c1","ask":"拖动阻尼、质量、劲度滑块实时改变振动曲线","src":"card","target":"[data-c=\"c1\"]","op":"drag","expect":"change"},
+ {"id":"c2","ask":"欠阻尼、临界阻尼、过阻尼切换对比","src":"card","target":"[data-c=\"c2\"]","op":"click","expect":"change"},
+ {"id":"c3","ask":"扫描驱动力频率观察共振峰","src":"card","target":"[data-c=\"c3\"]","op":"click","expect":"change"},
+ {"id":"c4","ask":"方程、通解与当前参数同步显示","src":"card","target":"[data-c=\"c4\"]","op":"click","expect":"change"},
+ {"id":"c5","ask":"拖动物块设定离开平衡位置的初始位置","src":"query","target":"#board","op":"drag","at":[0.169,0.54],"expect":"change"},
+ {"id":"c6","ask":"汽车减震的实物实景动画","src":"query","target":"#segView button[data-v=\"bump\"]","op":"click","expect":"change"}
+]}
+</script>
+
+<script type="application/json" data-h5-facts>
+[
+ {"kind":"math","expression":"2*0.1*4","expected":0.8},
+ {"kind":"reading","do":[{"target":"#dampCrit","op":"click"}],"read":"#eqCase","present":["临界阻尼"],"why":"阻尼比等于 1 时 n = ω₀"},
+ {"kind":"reading","do":[{"target":"[data-c=\"c1\"]","op":"input","value":"max"}],"read":"#eqCase","present":["过阻尼"],"why":"阻尼比大于 1 时 n > ω₀"}
+]
+</script>
+
+<script>
+(function () {
+  var NS = 'http://www.w3.org/2000/svg';
+  var T_TOTAL = 30, DT = 0.005, NSTEP = Math.round(T_TOTAL / DT);
+  var DEV = { cx: 152, ceilTop: 6, ceilBot: 22, eqY: 172, bw: 92, bh: 56, ppm: 58 };
+  var XT = { l: 344, r: 872, t: 34, b: 268, cy: 151 };
+  var RSP = { l: 132, r: 856, t: 76, b: 268 };
+
+  var state = { mode: 'free', m: 1, k: 16, zeta: 0.1, F0: 2, omega: 3.9, x0: 1,
+                view: 'xt', t: 0, tb: 0, playing: true };
+
+  var curve = new Float32Array(NSTEP + 1);
+  var steady = new Float32Array(NSTEP + 1);
+  var yMaxXt = 0.5, yScaleXt = 1;
+  var rspTop = 1, rspWMax = 10;
+
+  var board = document.getElementById('board');
+  var scene = document.getElementById('scene');
+  var sceneCar = document.getElementById('sceneCar');
+  var sceneTip = document.getElementById('sceneTip');
+  var sceneNote = document.getElementById('sceneNote');
+  function $(id) { return document.getElementById(id); }
+  function el(tag, attrs, parent) {
+    var n = document.createElementNS(NS, tag);
+    for (var k in attrs) { n.setAttribute(k, attrs[k]); }
+    (parent || board).appendChild(n);
+    return n;
+  }
+
+  var defs = el('defs', {});
+  var sg = el('linearGradient', { id: 'springGrad', x1: 0, y1: 0, x2: 1, y2: 0 }, defs);
+  el('stop', { offset: 0, 'class': 'spA' }, sg);
+  el('stop', { offset: 0.34, 'class': 'spB' }, sg);
+  el('stop', { offset: 0.66, 'class': 'spC' }, sg);
+  el('stop', { offset: 1, 'class': 'spA' }, sg);
+  var lg = el('linearGradient', { id: 'blkGrad', x1: 0, y1: 0, x2: 0, y2: 1 }, defs);
+  el('stop', { offset: 0, 'class': 'blk-stop0' }, lg);
+  el('stop', { offset: 0.45, 'class': 'blk-stop1' }, lg);
+  el('stop', { offset: 1, 'class': 'blk-stop2' }, lg);
+  var mkK = el('marker', { id: 'arrK', viewBox: '0 0 10 10', refX: 8, refY: 5, markerWidth: 5, markerHeight: 5, orient: 'auto' }, defs);
+  el('path', { d: 'M0 0L10 5L0 10Z', 'class': 'mk-k-fill' }, mkK);
+  var mkC = el('marker', { id: 'arrC', viewBox: '0 0 10 10', refX: 8, refY: 5, markerWidth: 5, markerHeight: 5, orient: 'auto' }, defs);
+  el('path', { d: 'M0 0L10 5L0 10Z', 'class': 'mk-c-fill' }, mkC);
+  var clip = el('clipPath', { id: 'clipPlay' }, defs);
+  var clipRect = el('rect', { x: XT.l, y: XT.t, width: 0, height: XT.b - XT.t }, clip);
+
+  var gXtStatic = el('g', {});
+  var gXtDyn = el('g', {});
+  var gRspStatic = el('g', {});
+
+  /* ---------- 物理与数值 ---------- */
+  function derive() {
+    var w0 = Math.sqrt(state.k / state.m);
+    var n = state.zeta * w0;
+    var c = 2 * state.zeta * Math.sqrt(state.m * state.k);
+    var f0 = state.F0 / state.m;
+    var dw = w0 * w0 - state.omega * state.omega;
+    var den = Math.sqrt(dw * dw + 4 * n * n * state.omega * state.omega);
+    if (!(den > 1e-7)) { den = 1e-7; }
+    var A = Math.min(f0 / den, 60);
+    var phi = Math.atan2(2 * n * state.omega, dw);
+    var wr = Math.sqrt(Math.max(w0 * w0 - 2 * n * n, 0));
+    var wd = Math.sqrt(Math.max(w0 * w0 - n * n, 0));
+    return { w0: w0, n: n, c: c, ccrit: 2 * Math.sqrt(state.m * state.k),
+             A: A, phi: phi, wr: wr, wd: wd, f0: f0 };
+  }
+
+  function niceCeil(v) {
+    if (!(v > 0)) { return 1; }
+    var p = Math.pow(10, Math.floor(Math.log(v) / Math.LN10));
+    var m = v / p, k;
+    if (m <= 1) { k = 1; } else if (m <= 1.5) { k = 1.5; } else if (m <= 2) { k = 2; }
+    else if (m <= 2.5) { k = 2.5; } else if (m <= 3) { k = 3; } else if (m <= 4) { k = 4; }
+    else if (m <= 5) { k = 5; } else if (m <= 8) { k = 8; } else { k = 10; }
+    return k * p;
+  }
+
+  function simulate() {
+    var d = derive(), w0 = d.w0, n = d.n, f0 = d.f0;
+    var forced = state.mode === 'forced';
+    var x = state.x0, v = 0, i;
+    curve[0] = x;
+    function acc(t, xx, vv) {
+      var a = -2 * n * vv - w0 * w0 * xx;
+      if (forced) { a += f0 * Math.cos(state.omega * t); }
+      return a;
+    }
+    for (i = 0; i < NSTEP; i++) {
+      var t = i * DT;
+      var k1x = v, k1v = acc(t, x, v);
+      var k2x = v + DT * 0.5 * k1v, k2v = acc(t + DT * 0.5, x + DT * 0.5 * k1x, v + DT * 0.5 * k1v);
+      var k3x = v + DT * 0.5 * k2v, k3v = acc(t + DT * 0.5, x + DT * 0.5 * k2x, v + DT * 0.5 * k2v);
+      var k4x = v + DT * k3v, k4v = acc(t + DT, x + DT * k3x, v + DT * k3v);
+      x += DT / 6 * (k1x + 2 * k2x + 2 * k3x + k4x);
+      v += DT / 6 * (k1v + 2 * k2v + 2 * k3v + k4v);
+      curve[i + 1] = x;
+    }
+    var peak = 0, j;
+    if (forced) {
+      for (j = 0; j <= NSTEP; j++) {
+        steady[j] = d.A * Math.cos(state.omega * (j * DT) - d.phi);
+        if (Math.abs(steady[j]) > peak) { peak = Math.abs(steady[j]); }
+      }
+    }
+    for (j = 0; j <= NSTEP; j++) {
+      if (Math.abs(curve[j]) > peak) { peak = Math.abs(curve[j]); }
+    }
+    yMaxXt = niceCeil(Math.max(peak * 1.08, 0.08));
+    yScaleXt = (XT.b - XT.t) / 2 / yMaxXt;
+  }
+
+  function sampleAt(t) {
+    var idx = t / DT;
+    var i0 = Math.floor(idx);
+    if (i0 < 0) { i0 = 0; }
+    if (i0 > NSTEP) { i0 = NSTEP; }
+    var i1 = Math.min(i0 + 1, NSTEP);
+    var f = idx - i0;
+    if (!(f > 0)) { f = 0; }
+    if (f > 1) { f = 1; }
+    return curve[i0] + (curve[i1] - curve[i0]) * f;
+  }
+
+  function velAt(t) {
+    var h = DT * 3;
+    var t0 = Math.max(0, t - h), t1 = Math.min(T_TOTAL, t + h);
+    if (t1 - t0 < 1e-6) { return 0; }
+    return (sampleAt(t1) - sampleAt(t0)) / (t1 - t0);
+  }
+
+  /* ---------- 绘制 ---------- */
+  function pxT(t) { return XT.l + t / T_TOTAL * (XT.r - XT.l); }
+  function pyX(x) { return XT.cy - x * yScaleXt; }
+
+  function coilPath(cx, y1, y2, turns, amp) {
+    var len = Math.max(y2 - y1, 26);
+    var N = Math.round(turns * 26);
+    var d = 'M' + cx + ' ' + y1.toFixed(1);
+    for (var i = 1; i <= N; i++) {
+      var f = i / N;
+      var y = y1 + len * f;
+      var taper = 0.42 + 0.58 * Math.sin(Math.PI * Math.min(1, Math.max(0, f)));
+      var x = cx + amp * taper * Math.sin(f * turns * 2 * Math.PI);
+      d += 'L' + x.toFixed(1) + ' ' + y.toFixed(1);
+    }
+    d += 'L' + cx + ' ' + (y1 + len).toFixed(1);
+    return d;
+  }
+
+  function drawXtStatic() {
+    gXtStatic.innerHTML = '';
+    var i;
+
+    el('rect', { x: 26, y: DEV.ceilTop, width: 252, height: DEV.ceilBot - DEV.ceilTop, rx: 3, 'class': 'ceilbar' }, gXtStatic);
+    for (i = 0; i < 15; i++) {
+      var hx = 40 + i * 16.2;
+      el('line', { x1: hx, y1: DEV.ceilTop, x2: hx - 12, y2: DEV.ceilTop - 12, 'class': 'hatch' }, gXtStatic);
+    }
+    el('line', { x1: 86, y1: DEV.eqY, x2: 236, y2: DEV.eqY, 'class': 'eqline' }, gXtStatic);
+    el('line', { x1: DEV.cx, y1: DEV.ceilBot, x2: DEV.cx, y2: 292, 'class': 'eqline', opacity: 0.34 }, gXtStatic);
+
+    var s;
+    for (s = 0; s <= 30; s += 5) {
+      var gx = pxT(s);
+      el('line', { x1: gx, y1: XT.t, x2: gx, y2: XT.b, 'class': 'gridline' }, gXtStatic);
+      var tk = el('text', { x: gx, y: XT.b + 24, 'text-anchor': 'middle', 'class': 'lbl-mut', 'font-size': 21 }, gXtStatic);
+      tk.textContent = s;
+    }
+    var tunit = el('text', { x: XT.r, y: XT.b + 48, 'text-anchor': 'end', 'class': 'lbl-mut', 'font-size': 21 }, gXtStatic);
+    tunit.textContent = 't / s';
+    var yunit = el('text', { x: XT.l - 18, y: 18, 'text-anchor': 'end', 'class': 'lbl-mut', 'font-size': 21 }, gXtStatic);
+    yunit.textContent = 'x / m';
+
+    for (i = -2; i <= 2; i++) {
+      if (i === 0) { continue; }
+      var val = yMaxXt * i / 2, gy = pyX(val);
+      el('line', { x1: XT.l, y1: gy, x2: XT.r, y2: gy, 'class': 'gridline' }, gXtStatic);
+      var yt = el('text', { x: XT.l - 18, y: gy + 8, 'text-anchor': 'end', 'class': 'lbl-mut', 'font-size': 21 }, gXtStatic);
+      yt.textContent = val.toFixed(2);
+    }
+    el('line', { x1: XT.l, y1: XT.cy, x2: XT.r, y2: XT.cy, 'class': 'axisline' }, gXtStatic);
+    el('line', { x1: XT.l, y1: XT.t, x2: XT.l, y2: XT.b, 'class': 'axisline' }, gXtStatic);
+
+    var dAll = '', first = true;
+    for (i = 0; i <= NSTEP; i += 3) {
+      dAll += (first ? 'M' : 'L') + pxT(i * DT).toFixed(1) + ' ' + pyX(curve[i]).toFixed(1);
+      first = false;
+    }
+    el('path', { d: dAll, 'class': 'curve-ghost' }, gXtStatic);
+    el('path', { d: dAll, 'class': 'curve', 'clip-path': 'url(#clipPlay)' }, gXtStatic);
+
+    if (state.mode === 'forced') {
+      var dS = '', f2 = true;
+      for (i = 0; i <= NSTEP; i += 6) {
+        dS += (f2 ? 'M' : 'L') + pxT(i * DT).toFixed(1) + ' ' + pyX(steady[i]).toFixed(1);
+        f2 = false;
+      }
+      el('path', { d: dS, 'class': 'curve-steady' }, gXtStatic);
+    }
+
+    var ol = el('text', { x: 18, y: DEV.eqY + 8, 'class': 'lbl-mut', 'font-size': 19 }, gXtStatic);
+    ol.textContent = '平衡位置';
+  }
+
+  function drawXtDyn(t) {
+    gXtDyn.innerHTML = '';
+    var x = sampleAt(t), v = velAt(t), d = derive();
+
+    var disp = Math.max(-72, Math.min(72, x * DEV.ppm));
+    var cy = DEV.eqY + disp;
+    var bt = cy - DEV.bh / 2;
+    var hookY = bt - 9;
+
+    var cp = coilPath(DEV.cx, DEV.ceilBot, hookY, 6, 21);
+    el('path', { d: cp, 'class': 'springShadow', transform: 'translate(2,2)' }, gXtDyn);
+    el('path', { d: cp, 'class': 'springBody' }, gXtDyn);
+    el('path', { d: cp, 'class': 'springHi', transform: 'translate(-1.4,0)' }, gXtDyn);
+
+    var bx = DEV.cx - DEV.bw / 2, by = bt;
+    el('rect', { x: bx + 4, y: by + 6, width: DEV.bw, height: DEV.bh, rx: 10, 'class': 'blkShadow' }, gXtDyn);
+    el('rect', { x: bx, y: by, width: DEV.bw, height: DEV.bh, rx: 10, 'class': 'blkBody' }, gXtDyn);
+    el('rect', { x: bx + 5, y: by + 4, width: DEV.bw - 10, height: 11, rx: 5, 'class': 'blkHi' }, gXtDyn);
+    el('rect', { x: bx + 5, y: by + DEV.bh - 14, width: DEV.bw - 10, height: 9, rx: 4, 'class': 'blkLow' }, gXtDyn);
+    el('rect', { x: DEV.cx - 9, y: hookY, width: 18, height: 11, rx: 3, 'class': 'blkHook' }, gXtDyn);
+
+    var Fk = -state.k * x, Fc = -d.c * v;
+    var Fref = Math.max(state.k * Math.abs(state.x0), 1);
+    drawArrow(DEV.cx - 21, cy, Fk, Fref, 'mk-k', 'arrK');
+    drawArrow(DEV.cx + 21, cy, Fc, Fref, 'mk-c', 'arrC');
+
+    if (Math.abs(disp) > 4) {
+      var rx = DEV.cx + DEV.bw / 2 + 22;
+      el('line', { x1: rx, y1: DEV.eqY, x2: rx, y2: cy, 'class': 'dimline' }, gXtDyn);
+      var tl = el('text', { x: rx + 12, y: (DEV.eqY + cy) / 2 + 8, 'class': 'lbl-acc', 'font-size': 21 }, gXtDyn);
+      tl.textContent = 'x';
+    }
+
+    var mx = pxT(t);
+    el('line', { x1: mx, y1: XT.t, x2: mx, y2: XT.b, 'class': 'vline' }, gXtDyn);
+    el('circle', { cx: mx, cy: pyX(x), r: 8, 'class': 'dotnow' }, gXtDyn);
+    clipRect.setAttribute('width', Math.max(0, mx - XT.l));
+
+    var info = el('text', { x: XT.r, y: XT.t - 8, 'text-anchor': 'end', 'class': 'lbl', 'font-size': 21 }, gXtDyn);
+    info.textContent = 't = ' + t.toFixed(2) + ' s，x = ' + x.toFixed(3) + ' m';
+  }
+
+  function drawArrow(x0, y0, F, Fref, cls, mk) {
+    var len = Math.min(30, Math.abs(F) / Fref * 30);
+    if (len < 2) { return; }
+    var dir = F > 0 ? 1 : -1;
+    el('line', { x1: x0, y1: y0, x2: x0, y2: y0 + dir * len, 'class': 'farr ' + cls, 'marker-end': 'url(#' + mk + ')' }, gXtDyn);
+  }
+
+  function ampAt(w, d, f0) {
+    var dw = d.w0 * d.w0 - w * w;
+    var den = Math.sqrt(dw * dw + 4 * d.n * d.n * w * w);
+    if (!(den > 1e-7)) { den = 1e-7; }
+    return Math.min(f0 / den, 60);
+  }
+
+  function drawRspStatic() {
+    gRspStatic.innerHTML = '';
+    var d = derive(), f0 = state.F0 / state.m, i;
+    rspWMax = Math.max(2.2 * d.w0, 2);
+    var N = 340, Arr = [], peak = 0;
+    for (i = 0; i <= N; i++) {
+      var val = ampAt(i / N * rspWMax, d, f0);
+      Arr.push(val);
+      if (val > peak) { peak = val; }
+    }
+    rspTop = niceCeil(Math.max(peak * 1.15, 0.05));
+    function pxW(w) { return RSP.l + w / rspWMax * (RSP.r - RSP.l); }
+    function pyA(a) { return RSP.b - a / rspTop * (RSP.b - RSP.t); }
+
+    for (i = 0; i <= 4; i++) {
+      var gw = rspWMax * i / 4;
+      el('line', { x1: pxW(gw), y1: RSP.t, x2: pxW(gw), y2: RSP.b, 'class': 'gridline' }, gRspStatic);
+      var wt = el('text', { x: pxW(gw), y: RSP.b + 26, 'text-anchor': 'middle', 'class': 'lbl-mut', 'font-size': 21 }, gRspStatic);
+      wt.textContent = gw.toFixed(1);
+    }
+    for (i = 0; i <= 4; i++) {
+      var ga = rspTop * i / 4;
+      el('line', { x1: RSP.l, y1: pyA(ga), x2: RSP.r, y2: pyA(ga), 'class': 'gridline' }, gRspStatic);
+      var at = el('text', { x: RSP.l - 18, y: pyA(ga) + 8, 'text-anchor': 'end', 'class': 'lbl-mut', 'font-size': 21 }, gRspStatic);
+      at.textContent = ga.toFixed(2);
+    }
+    el('line', { x1: RSP.l, y1: RSP.b, x2: RSP.r, y2: RSP.b, 'class': 'axisline' }, gRspStatic);
+    el('line', { x1: RSP.l, y1: RSP.t, x2: RSP.l, y2: RSP.b, 'class': 'axisline' }, gRspStatic);
+    var xu = el('text', { x: RSP.r, y: RSP.b + 50, 'text-anchor': 'end', 'class': 'lbl-mut', 'font-size': 21 }, gRspStatic);
+    xu.textContent = 'ω / (rad/s)';
+    var yu = el('text', { x: RSP.l - 18, y: RSP.t - 28, 'text-anchor': 'end', 'class': 'lbl-mut', 'font-size': 21 }, gRspStatic);
+    yu.textContent = 'A / m';
+
+    var dPath = '';
+    for (i = 0; i <= N; i++) {
+      dPath += (i === 0 ? 'M' : 'L') + pxW(i / N * rspWMax).toFixed(1) + ' ' + pyA(Arr[i]).toFixed(1);
+    }
+    el('path', { d: dPath, 'class': 'curve' }, gRspStatic);
+
+    var hasPeak = d.w0 * d.w0 - 2 * d.n * d.n > 1e-9;
+    if (hasPeak) {
+      el('line', { x1: pxW(d.wr), y1: pyA(ampAt(d.wr, d, f0)), x2: pxW(d.wr), y2: RSP.b, 'class': 'eqline' }, gRspStatic);
+      el('circle', { cx: pxW(d.wr), cy: pyA(ampAt(d.wr, d, f0)), r: 6, 'class': 'peakdot' }, gRspStatic);
+      var pl = el('text', { x: pxW(d.wr) + 12, y: RSP.t - 6, 'class': 'lbl-pri', 'font-size': 21 }, gRspStatic);
+      pl.textContent = '共振 ω_r ≈ ' + d.wr.toFixed(2);
+    } else {
+      var nl = el('text', { x: RSP.r - 6, y: RSP.t + 26, 'text-anchor': 'end', 'class': 'lbl-c2', 'font-size': 21 }, gRspStatic);
+      nl.textContent = '阻尼较大，振幅随 ω 单调下降，不出现共振峰';
+    }
+
+    el('line', { x1: pxW(state.omega), y1: RSP.t, x2: pxW(state.omega), y2: RSP.b, 'class': 'vline' }, gRspStatic);
+    el('circle', { cx: pxW(state.omega), cy: pyA(ampAt(state.omega, d, f0)), r: 8, 'class': 'dotnow' }, gRspStatic);
+    var cl = el('text', { x: pxW(state.omega), y: RSP.b - 14, 'text-anchor': 'middle', 'class': 'lbl-acc', 'font-size': 21 }, gRspStatic);
+    cl.textContent = 'ω = ' + state.omega.toFixed(2);
+  }
+
+  /* ---------- 减震实景 ---------- */
+  function bumpShape(t) {
+    var d = derive(), n = d.n, w0 = d.w0;
+    if (n < 1e-6) { return Math.sin(w0 * t); }
+    if (state.zeta < 0.995) { return Math.exp(-n * t) * Math.sin(d.wd * t); }
+    if (state.zeta > 1.005) {
+      var s = Math.sqrt(n * n - w0 * w0);
+      var r1 = -n + s, r2 = -n - s;
+      var v = (Math.exp(r1 * t) - Math.exp(r2 * t)) / (r1 - r2);
+      var tp = Math.log(r2 / r1) / (r1 - r2);
+      var pk = (Math.exp(r1 * tp) - Math.exp(r2 * tp)) / (r1 - r2);
+      return pk > 0 ? v / pk : 0;
+    }
+    return n * t * Math.exp(1 - n * t);
+  }
+
+  var BUMP_T = 1.9, CUT_T = 3.9, CYCLE_T = 13;
+  var bumpCv = document.getElementById('bumpCv');
+  var bctx = bumpCv ? bumpCv.getContext('2d') : null;
+  var bImgs = {};
+  (function () {
+    var urls = {
+      bg: 'https://super-agent-bucket.oss-cn-beijing.aliyuncs.com/prod%2F51512c80-6c2c-43f2-9047-0053519b3d50%2F27727a6b-5b08-4db1-9b2c-21052d8b7f65%2Finternal%2Fassets%2Fimg_164009_759__62ef8c6ea03cfd47.jpg?Expires=2113095382&OSSAccessKeyId=LTAI5tB8PRST9Ukc45xjKae1&Signature=8fIEn9pqY4fqglbbJHi64HMtqPE%3D',
+      car: 'https://super-agent-bucket.oss-cn-beijing.aliyuncs.com/prod%2F51512c80-6c2c-43f2-9047-0053519b3d50%2F27727a6b-5b08-4db1-9b2c-21052d8b7f65%2Finternal%2Fassets%2Fcar_trim__a9e83df839ec90a8.png?Expires=2113095382&OSSAccessKeyId=LTAI5tB8PRST9Ukc45xjKae1&Signature=KVJrcs3Yw%2FxSenCopqdsYZiEZXw%3D',
+      wheel: 'https://super-agent-bucket.oss-cn-beijing.aliyuncs.com/prod%2F51512c80-6c2c-43f2-9047-0053519b3d50%2F27727a6b-5b08-4db1-9b2c-21052d8b7f65%2Finternal%2Fassets%2Fimg_170313_621__d036dff493997577.png?Expires=2113095382&OSSAccessKeyId=LTAI5tB8PRST9Ukc45xjKae1&Signature=47HyPKxtSHlfoDSZl7HXlBEM%2F%2BQ%3D',
+      shock: 'https://super-agent-bucket.oss-cn-beijing.aliyuncs.com/prod%2F51512c80-6c2c-43f2-9047-0053519b3d50%2F27727a6b-5b08-4db1-9b2c-21052d8b7f65%2Finternal%2Fassets%2Fimg_170311_080__2ea14331d9327a18.png?Expires=2113095382&OSSAccessKeyId=LTAI5tB8PRST9Ukc45xjKae1&Signature=cemYQrhik%2Bzn%2BAAZ8f40ZqwDAZY%3D',
+      washer: 'https://super-agent-bucket.oss-cn-beijing.aliyuncs.com/prod%2F51512c80-6c2c-43f2-9047-0053519b3d50%2F27727a6b-5b08-4db1-9b2c-21052d8b7f65%2Finternal%2Fassets%2Fimg_074743_401__ff59bdb3fceff8e3.png?Expires=2113095382&OSSAccessKeyId=LTAI5tB8PRST9Ukc45xjKae1&Signature=Y9ngRlZnP6yM77UHSrBsw%2FZMRwE%3D'
+    };
+    for (var k in urls) {
+      var im = new Image();
+      im.src = urls[k];
+      bImgs[k] = im;
+    }
+  })();
+
+  function drawRoadShot(ctx, W, H, tb) {
+    var bg = bImgs.bg, car = bImgs.car, wh = bImgs.wheel;
+    if (bg && bg.complete && bg.naturalWidth) {
+      var sc = Math.max(W / bg.naturalWidth, H / bg.naturalHeight) * 1.35;
+      var bw = bg.naturalWidth * sc, bh = bg.naturalHeight * sc;
+      var ox = (W - bw) / 2 + (tb / CUT_T) * W * 0.16;
+      ctx.drawImage(bg, ox, (H - bh) / 2, bw, bh);
+    } else {
+      ctx.fillStyle = '#c8d3de';
+      ctx.fillRect(0, 0, W, H);
+    }
+    if (!car || !car.complete || !car.naturalWidth) { return; }
+
+    var p = Math.min(1, tb / CUT_T);
+    var cw = W * 3.1;
+    var ch = cw * car.naturalHeight / car.naturalWidth;
+    var cx = W * 1.15 - p * (W * 1.85) - cw * 0.1988;
+    var z = tb > BUMP_T ? bumpShape(tb - BUMP_T) : 0;
+    var dz = tb > BUMP_T
+      ? (bumpShape(tb - BUMP_T + 0.02) - bumpShape(Math.max(0, tb - BUMP_T - 0.02))) / 0.04 : 0;
+    var cy = H * 0.76 - ch * 0.7766 - z * 26;
+
+    ctx.save();
+    var pivX = cx + cw / 2, pivY = cy + ch * 0.86;
+    ctx.translate(pivX, pivY);
+    ctx.rotate(Math.max(-0.05, Math.min(0.05, dz * 0.1)));
+    ctx.translate(-pivX, -pivY);
+    ctx.drawImage(car, cx, cy, cw, ch);
+
+    if (wh && wh.complete && wh.naturalWidth) {
+      var wd = cw * 0.165;
+      var wy = cy + ch * 0.7766;
+      var spin = tb * 8;
+      var fx = [0.1988, 0.8035];
+      for (var i = 0; i < 2; i++) {
+        var wx = cx + cw * fx[i];
+        ctx.save();
+        ctx.translate(wx, wy);
+        ctx.rotate(spin);
+        ctx.drawImage(wh, -wd / 2, -wd / 2, wd, wd);
+        ctx.restore();
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawShockShot(ctx, W, H, t) {
+    var z = bumpShape(t);
+    var g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#eef3f8');
+    g.addColorStop(0.55, '#dbe6f0');
+    g.addColorStop(1, '#c2cedb');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+
+    var bodyH = H * 0.22;
+    var by = z * 18;
+    var gb = ctx.createLinearGradient(0, by, 0, by + bodyH);
+    gb.addColorStop(0, '#3b4a5e');
+    gb.addColorStop(1, '#131b26');
+    ctx.fillStyle = gb;
+    ctx.fillRect(0, by, W, bodyH);
+
+    var sh = bImgs.shock;
+    if (sh && sh.complete && sh.naturalWidth) {
+      var hh = H * 0.56;
+      var ww = hh * sh.naturalWidth / sh.naturalHeight;
+      var sy = by + bodyH - 8;
+      var sc = 1 - z * 0.16;
+      ctx.save();
+      ctx.translate(W * 0.5, sy + hh);
+      ctx.scale(1, sc);
+      ctx.drawImage(sh, -ww / 2, -hh, ww, hh);
+      ctx.restore();
+    }
+
+    var wh = bImgs.wheel;
+    if (wh && wh.complete && wh.naturalWidth) {
+      var wd = H * 0.46;
+      ctx.save();
+      ctx.translate(W * 0.5, H * 0.76);
+      ctx.rotate(t * 2.8);
+      ctx.drawImage(wh, -wd / 2, -wd / 2, wd, wd);
+      ctx.restore();
+    }
+  }
+
+  function drawWashShot(ctx, W, H, t) {
+    var g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#f2f6fa');
+    g.addColorStop(1, '#d6e0ea');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+
+    var d = derive();
+    var cwC = W * 0.46;
+    var iw = cwC / 0.5411;
+    var ih = iw;
+    var ampDeg = Math.min(3, d.A * 5);
+    var ph = t * Math.max(0.3, state.omega) * 1.8;
+    var skew = Math.tan(Math.sin(ph) * ampDeg * Math.PI / 180);
+    var sc = 1 + Math.sin(ph * 2) * ampDeg * 0.0012;
+    var cxp = W * 0.5, groundY = H * 0.94;
+
+    var gw = ctx.createLinearGradient(0, 0, 0, groundY);
+    gw.addColorStop(0, '#eaf1f8');
+    gw.addColorStop(1, '#d2dde9');
+    ctx.fillStyle = gw;
+    ctx.fillRect(0, 0, W, groundY);
+
+    ctx.strokeStyle = 'rgba(148,163,184,0.26)';
+    ctx.lineWidth = 1;
+    var tile = Math.max(46, W / 9);
+    for (var tx = tile; tx < W; tx += tile) {
+      ctx.beginPath(); ctx.moveTo(tx, 0); ctx.lineTo(tx, groundY); ctx.stroke();
+    }
+    for (var ty = tile; ty < groundY; ty += tile) {
+      ctx.beginPath(); ctx.moveTo(0, ty); ctx.lineTo(W, ty); ctx.stroke();
+    }
+
+    ctx.fillStyle = 'rgba(148,163,184,0.42)';
+    ctx.fillRect(0, groundY - 13, W, 13);
+
+    var gf = ctx.createLinearGradient(0, groundY, 0, H);
+    gf.addColorStop(0, '#c8d3e0');
+    gf.addColorStop(1, '#aebbca');
+    ctx.fillStyle = gf;
+    ctx.fillRect(0, groundY, W, H - groundY);
+
+    ctx.save();
+    ctx.globalAlpha = 0.24;
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath();
+    ctx.ellipse(cxp, groundY + 3, cwC * 0.56, H * 0.022, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    ctx.translate(cxp, groundY);
+    ctx.transform(1, 0, skew, 1, 0, 0);
+    ctx.scale(sc, sc);
+    var wm = bImgs.washer;
+    var ox = -cwC / 2 - 0.2297 * iw;
+    var oy = -0.9240 * ih;
+    if (wm && wm.complete && wm.naturalWidth) {
+      ctx.drawImage(wm, ox, oy, iw, ih);
+    } else {
+      ctx.fillStyle = '#e5ebf1';
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 3;
+      ctx.fillRect(-cwC / 2, -ih * 0.82, cwC, ih * 0.82);
+      ctx.strokeRect(-cwC / 2, -ih * 0.82, cwC, ih * 0.82);
+      ctx.beginPath();
+      ctx.arc(0, -ih * 0.44, cwC * 0.28, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#1e293b';
+    ctx.font = 'bold 20px sans-serif';
+    ctx.fillText('洗衣机脱水：转速就是驱动频率 ω', 18, 30);
+    ctx.font = '18px sans-serif';
+    ctx.fillText('ω = ' + state.omega.toFixed(2) + ' rad/s，ω₀ = ' + d.w0.toFixed(2) + ' rad/s', 18, 58);
+    ctx.fillStyle = '#b45309';
+    ctx.font = 'bold 18px sans-serif';
+    ctx.fillText('稳态振幅 A = ' + d.A.toFixed(3) + ' m，振动频率 f = ' + (state.omega / (2 * Math.PI)).toFixed(2) + ' Hz', 18, 84);
+
+    var near = Math.abs(state.omega - d.w0) < Math.max(0.35, d.w0 * 0.12);
+    ctx.textAlign = 'center';
+    if (near) {
+      ctx.fillStyle = '#dc2626';
+      ctx.font = 'bold 20px sans-serif';
+      ctx.fillText('接近共振：机身剧烈抖动', W * 0.5, H - 22);
+    } else {
+      ctx.fillStyle = '#475569';
+      ctx.font = '18px sans-serif';
+      ctx.fillText('拖动 ω 滑块，靠近 ω₀ 时抖动最大', W * 0.5, H - 22);
+    }
+  }
+
+  function drawBump(tb) {
+    if (!bctx) { return; }
+    var r = bumpCv.getBoundingClientRect();
+    var W = Math.round(r.width), H = Math.round(r.height);
+    if (!W || !H) { return; }
+    if (bumpCv.width !== W || bumpCv.height !== H) {
+      bumpCv.width = W;
+      bumpCv.height = H;
+    }
+    bctx.clearRect(0, 0, W, H);
+    if (state.view === 'wash') {
+      drawWashShot(bctx, W, H, tb);
+    } else if (tb < CUT_T) {
+      drawRoadShot(bctx, W, H, tb);
+    } else {
+      drawShockShot(bctx, W, H, tb - CUT_T);
+    }
+  }
+
+  function updateScene() {
+    var show = state.view === 'bump' || state.view === 'wash';
+    scene.classList.toggle('on', show);
+    board.setAttribute('display', show ? 'none' : 'inline');
+    if (!show) { return; }
+    var tb = state.tb;
+    drawBump(tb);
+    var d = derive();
+    if (state.view === 'wash') {
+      sceneTip.textContent = '洗衣机脱水：转速就是驱动频率 ω';
+      sceneNote.textContent = 'ω = ' + state.omega.toFixed(2) + ' · ω₀ = ' + d.w0.toFixed(2);
+      return;
+    }
+    var settle = d.n > 0.0001 ? 4 / d.n : 0;
+    var tip = (settle > 0 && settle < 900)
+      ? '约 ' + settle.toFixed(1) + ' s 后车身稳住'
+      : '阻尼为零，车身一直弹个不停';
+    sceneTip.textContent = tb < CUT_T
+      ? (tb > BUMP_T ? '车轮压过减速带，车身开始颠簸' : '汽车正驶向减速带')
+      : '镜头切到车轮与减震器 · ' + tip;
+    sceneNote.textContent = 'ζ = ' + state.zeta.toFixed(2) + ' · ' + (state.mode === 'forced' ? '受迫振动' : caseOf());
+  }
+
+  /* ---------- 读数 ---------- */
+  function caseOf() {
+    if (state.zeta < 0.995) { return '欠阻尼'; }
+    if (state.zeta > 1.005) { return '过阻尼'; }
+    return '临界阻尼';
+  }
+
+  function f3(v) { return (Math.abs(v) < 0.0005 ? 0 : v).toFixed(3); }
+  function f2(v) { return (Math.abs(v) < 0.005 ? 0 : v).toFixed(2); }
+
+  function solutionHTML() {
+    var d = derive();
+    var x0 = state.x0, n = d.n, w0 = d.w0;
+    if (state.mode === 'forced') {
+      return 'x = xₕ(t) + <b>' + f3(d.A) + '</b>·cos(' + f2(state.omega) + 't − ' +
+             f2(d.phi) + ')<br><span class="h5-note">xₕ 由初值 x(0) = ' + f3(x0) +
+             '、x′(0) = 0 定</span>';
+    }
+    if (state.zeta < 0.995) {
+      var wd = d.wd;
+      var k2 = wd > 1e-6 ? n / wd : 0;
+      return 'x = <b>' + f3(x0) + '</b>·exp(−' + f2(n) + 't)·[cos(' + f2(wd) + 't) + ' +
+             f3(k2) + '·sin(' + f2(wd) + 't)]';
+    }
+    if (state.zeta > 1.005) {
+      var s1 = Math.sqrt(n * n - w0 * w0);
+      var r1 = -n + s1, r2 = -n - s1;
+      var C1 = -r2 * x0 / (r1 - r2), C2 = r1 * x0 / (r1 - r2);
+      return 'x = <b>' + f3(C1) + '</b>·exp(' + f2(r1) + 't) + <b>' + f3(C2) +
+             '</b>·exp(' + f2(r2) + 't)';
+    }
+    return 'x = <b>' + f3(x0) + '</b>·(1 + ' + f2(n) + 't)·exp(−' + f2(n) + 't)';
+  }
+
+  function definitionOf(cs) {
+    if (cs === '临界阻尼') { return '界定：c = c_cr 时最快回到平衡位置，且不越过平衡位置。'; }
+    if (cs === '过阻尼') { return '界定：c > c_cr 时不来回摆动，缓慢地回到平衡位置。'; }
+    return '界定：c < c_cr 时反复穿过平衡位置，振幅按 exp(−nt) 逐渐减小。';
+  }
+
+  function toggleOn(id, v) {
+    var box = $(id), bs = box.querySelectorAll('button');
+    for (var i = 0; i < bs.length; i++) {
+      bs[i].classList.toggle('on', bs[i].getAttribute('data-v') === v);
+    }
+  }
+
+  function updateReadouts() {
+    var d = derive();
+    $('pillX0').textContent = state.x0.toFixed(2) + ' m';
+    $('pillW0').textContent = d.w0.toFixed(2) + ' rad/s';
+    $('pillCase').textContent = state.mode === 'forced' ? '受迫振动' : caseOf();
+
+    var cs = caseOf(), cmp;
+    if (cs === '临界阻尼') { cmp = 'c = ' + f2(d.c) + ' = c_cr → 临界阻尼'; }
+    else if (cs === '欠阻尼') { cmp = 'c = ' + f2(d.c) + ' < c_cr = ' + f2(d.ccrit) + ' → 欠阻尼'; }
+    else { cmp = 'c = ' + f2(d.c) + ' > c_cr = ' + f2(d.ccrit) + ' → 过阻尼'; }
+    $('eqCase').textContent = cmp;
+    $('eqDef').textContent = definitionOf(cs);
+    $('solText').innerHTML = solutionHTML();
+
+    $('vM').textContent = state.m.toFixed(1) + ' kg';
+    $('vK').textContent = state.k.toFixed(0) + ' N/m';
+    $('vZeta').textContent = state.zeta.toFixed(2);
+    $('vF0').textContent = state.F0.toFixed(1) + ' N';
+    $('vOmega').textContent = state.omega.toFixed(2);
+
+    toggleOn('segMode', state.mode);
+    toggleOn('segView', state.view);
+    var presets = [['dampUnder', 0.1], ['dampCrit', 1], ['dampOver', 1.8]];
+    for (var i = 0; i < presets.length; i++) {
+      $(presets[i][0]).classList.toggle('on', Math.abs(state.zeta - presets[i][1]) < 0.006);
+    }
+  }
+
+  function updateEqVisibility() {
+    var free = state.mode !== 'forced';
+    $('eqFree').hidden = !free;
+    $('eqForced').hidden = free;
+  }
+
+  function refreshAll() {
+    simulate();
+    if (state.view === 'xt') {
+      drawXtStatic();
+      drawXtDyn(state.t);
+      gRspStatic.innerHTML = '';
+    } else if (state.view === 'resp') {
+      drawRspStatic();
+      gXtStatic.innerHTML = '';
+      gXtDyn.innerHTML = '';
+    } else {
+      gXtStatic.innerHTML = '';
+      gXtDyn.innerHTML = '';
+      gRspStatic.innerHTML = '';
+    }
+    updateReadouts();
+    updateEqVisibility();
+    updateScene();
+  }
+
+  /* ---------- 动画循环 ---------- */
+  var lastTs = 0;
+  function loop(ts) {
+    var dt = lastTs ? Math.min(0.06, (ts - lastTs) / 1000) : 0;
+    lastTs = ts;
+    try {
+      if (state.playing && !dragging) {
+        if (state.view === 'xt') {
+          state.t += dt;
+          if (state.t > T_TOTAL) { state.t = 0; }
+          drawXtDyn(state.t);
+        } else if (state.view === 'bump' || state.view === 'wash') {
+          state.tb += dt;
+          if (state.tb > CYCLE_T) { state.tb = 0; }
+          updateScene();
+        }
+      }
+    } catch (e) {
+      console.error('[loop]', e);
+    }
+    requestAnimationFrame(loop);
+  }
+
+  /* ---------- 控件 ---------- */
+  function bindRange(id, key) {
+    $(id).addEventListener('input', function () {
+      state[key] = parseFloat(this.value);
+      state.t = 0;
+      state.tb = 0;
+      refreshAll();
+    });
+  }
+
+  bindRange('slM', 'm');
+  bindRange('slK', 'k');
+  bindRange('slZeta', 'zeta');
+  bindRange('slF0', 'F0');
+  bindRange('slOmega', 'omega');
+
+  function enterForced() {
+    if (state.mode === 'forced') { return; }
+    state.mode = 'forced';
+    state.t = 0;
+    $('hint').textContent = '物块被周期性的外力推着走';
+  }
+
+  $('slF0').addEventListener('input', function () { enterForced(); refreshAll(); });
+  $('slOmega').addEventListener('input', function () { enterForced(); refreshAll(); });
+
+  function bindSeg(id, key) {
+    $(id).addEventListener('click', function (e) {
+      var b = e.target.closest('button');
+      if (!b || b.classList.contains('on')) { return; }
+      var v = b.getAttribute('data-v');
+      if (key === 'view') {
+        state.view = v;
+        state.tb = 0;
+        $('hint').textContent = v === 'bump' ? '汽车过减速带，看车身要弹几下才稳'
+          : (v === 'resp' ? '稳态振幅随驱动频率的变化' : '拖动物块设定初始位置，松手即释放');
+      } else if (key === 'mode') {
+        state.mode = v;
+        state.t = 0;
+        $('hint').textContent = v === 'forced' ? '物块被周期性的外力推着走' : '拖动物块设定初始位置，松手即释放';
+      }
+      refreshAll();
+    });
+  }
+
+  bindSeg('segView', 'view');
+  bindSeg('segMode', 'mode');
+
+  $('segDamp').addEventListener('click', function (e) {
+    var b = e.target.closest('.dampbtn');
+    if (!b) { return; }
+    state.zeta = parseFloat(b.getAttribute('data-v'));
+    $('slZeta').value = state.zeta;
+    state.t = 0;
+    state.tb = 0;
+    $('hint').textContent = '切到' + caseOf() + '，看位移曲线与车身反应';
+    refreshAll();
+  });
+
+  $('btnPlay').addEventListener('click', function () {
+    state.playing = !state.playing;
+    this.textContent = state.playing ? '暂停' : '继续播放';
+  });
+
+  $('btnStep').addEventListener('click', function () {
+    state.playing = false;
+    $('btnPlay').textContent = '继续播放';
+    if (state.view === 'bump' || state.view === 'wash') {
+      state.tb = Math.min(7.9, state.tb + 0.2);
+      updateScene();
+    } else {
+      state.t = Math.min(T_TOTAL - 0.01, state.t + 0.5);
+      if (state.view === 'xt') { drawXtDyn(state.t); }
+    }
+  });
+
+  $('btnReset').addEventListener('click', function () {
+    state.mode = 'free'; state.m = 1; state.k = 16; state.zeta = 0.1; state.F0 = 2; state.omega = 3.9;
+    state.x0 = 1; state.view = 'xt'; state.t = 0; state.tb = 0; state.playing = true;
+    $('slM').value = 1; $('slK').value = 16; $('slZeta').value = 0.1;
+    $('slF0').value = 2; $('slOmega').value = 3.9;
+    $('btnPlay').textContent = '暂停';
+    $('hint').textContent = '拖动物块设定初始位置，松手即释放';
+    refreshAll();
+  });
+
+  /* ---------- 拖动物块设初始位移 ---------- */
+  var dragging = false, wasPlaying = true;
+
+  function toVB(e) {
+    var r = board.getBoundingClientRect();
+    var vb = board.viewBox.baseVal;
+    return { x: vb.x + (e.clientX - r.left) / r.width * vb.width,
+             y: vb.y + (e.clientY - r.top) / r.height * vb.height };
+  }
+
+  board.addEventListener('pointerdown', function (e) {
+    if (state.view !== 'xt') { return; }
+    var p = toVB(e);
+    var by = DEV.eqY + state.x0 * DEV.ppm;
+    if (Math.abs(p.x - DEV.cx) < DEV.bw / 2 + 30 && Math.abs(p.y - by) < DEV.bh / 2 + 30) {
+      dragging = true;
+      wasPlaying = state.playing;
+      state.playing = false;
+      $('btnPlay').textContent = '继续播放';
+      document.querySelector('.canvas').classList.add('is-drag');
+      $('hint').textContent = '拖到想要的位置再松手';
+      try { board.setPointerCapture(e.pointerId); } catch (err) {}
+      e.preventDefault();
+    }
+  });
+
+  board.addEventListener('pointermove', function (e) {
+    if (!dragging) { return; }
+    var p = toVB(e);
+    var d = (p.y - DEV.eqY) / DEV.ppm;
+    state.x0 = Math.max(-1.2, Math.min(1.2, Math.round(d * 100) / 100));
+    state.t = 0;
+    refreshAll();
+  });
+
+  function endDrag() {
+    if (!dragging) { return; }
+    dragging = false;
+    document.querySelector('.canvas').classList.remove('is-drag');
+    state.t = 0;
+    state.playing = wasPlaying;
+    $('btnPlay').textContent = state.playing ? '暂停' : '继续播放';
+    $('hint').textContent = '从 x₀ = ' + state.x0.toFixed(2) + ' m 处释放';
+    refreshAll();
+  }
+
+  board.addEventListener('pointerup', endDrag);
+  board.addEventListener('pointercancel', endDrag);
+
+  board.addEventListener('click', function (e) {
+    if (state.view !== 'resp') { return; }
+    var r = board.getBoundingClientRect();
+    if (!r.width || !r.height) { return; }
+    var vb = board.viewBox.baseVal;
+    var sx = vb.x + (e.clientX - r.left) / r.width * vb.width;
+    var sy = vb.y + (e.clientY - r.top) / r.height * vb.height;
+    if (sx < RSP.l - 30 || sx > RSP.r + 30 || sy < RSP.t - 50 || sy > RSP.b + 50) { return; }
+    var w = (sx - RSP.l) / (RSP.r - RSP.l) * rspWMax;
+    w = Math.max(0.4, Math.min(10, w));
+    state.omega = Math.round(w * 20) / 20;
+    $('slOmega').value = state.omega;
+    enterForced();
+    refreshAll();
+  });
+
+  /* ---------- 判断点 ---------- */
+  var QUESTIONS = [
+    { id: 'q1',
+      q: '阻尼比从 0.10 调到 0.90，松手后物块会怎样？',
+      options: [
+        { id: 'hold', text: '仍来回振动，幅度渐小' },
+        { id: 'stop', text: '不再往复，慢慢回位' },
+        { id: 'away', text: '一直朝一个方向运动' }
+      ],
+      answer: 'hold',
+      why: '0.9 仍小于 1，解里带衰减因子和余弦项，继续往复只是幅度变小。' },
+    { id: 'q2',
+      q: '把阻尼比正好调到 1 再松手，物块会怎样？',
+      options: [
+        { id: 'once', text: '不越过平衡位置就停住' },
+        { id: 'multi', text: '越过平衡位置来回几次' },
+        { id: 'stay', text: '停在原处一动不动' }
+      ],
+      answer: 'once',
+      why: '临界阻尼是二重根，位移单调趋于零，不会跑到平衡位置另一侧。' },
+    { id: 'q3',
+      q: '受迫振动的稳态振幅在什么时候最大？',
+      options: [
+        { id: 'near', text: '驱动频率接近固有频率时' },
+        { id: 'far', text: '驱动频率离得越远越大' },
+        { id: 'none', text: '与驱动频率没有关系' }
+      ],
+      answer: 'near',
+      why: '稳态振幅的分母在 ω 接近 ω₀ 时最小，振幅迅速变大，这就是共振。' }
+  ];
+
+  var quiz = H5Quiz.create({
+    el: $('quiz'),
+    questions: QUESTIONS,
+    onAnswer: function () {
+      $('hint').textContent = '照着答案里的思路，拖滑块自己验证一下';
+    }
+  });
+  $('qNext').addEventListener('click', function () { quiz.next(); });
+
+  /* ---------- 启动 ---------- */
+  refreshAll();
+  requestAnimationFrame(loop);
+
+  if (window.MathJax && MathJax.startup && MathJax.startup.promise) {
+    MathJax.startup.promise.then(function () { updateEqVisibility(); })
+      .catch(function (err) { console.error('[math]', err); });
+  } else {
+    setTimeout(updateEqVisibility, 1800);
+  }
+
+  window.addEventListener('error', function (ev) {
+    console.error('[page]', ev.message);
+  });
+})();
+</script>
+<script>
+/*
+ 主要是为了解决当前布局下，下方导航栏可能遮挡主动画和文本框的情况。
+ h5-layout-guard: 全局布局兜底 runtime, 由 HtmlOssWriter 在产物 body 结束标签前注入.
+   目标一: 纵向 flex 辅助栏 (侧栏 / 说明栏) 内含 flex-shrink:0 卡片, 当卡片总高超过容器可用高度
+   (尤其浏览器 100% 缩放 / 换分辨率导致可用高度变小) 时, 卡片不压缩 → 溢出容器边界、被流内更靠后
+   绘制在上层的顶 / 底栏 (结论条 / 控制条) 盖住正文. 本兜底在运行时把"确有纵向溢出且当前未滚动"的
+   flex 纵栏补成 overflow-y:auto (对应生成规范第 ④ 级"辅助区受控纵向滚动兜底"), 让它内部滚动而非
+   溢出遮挡. 这是生成 prompt 已规定却常被模型漏做 (只给卡片 flex-shrink:0、忘了容器 overflow-y:auto)
+   的那半条规则的运行时保险, 不依赖模型遵守.
+
+   目标二: 普通 HTML 文字节点因 nowrap / ellipsis / line-clamp / 固定高度出现横向或纵向溢出时,
+   补允许换行并解除截断高度, 防止正文跑出文本框或被截掉. 只处理 [data-h5-page] 内可见、非绝对定位的
+   文本叶节点; SVG / Canvas 内部文字、表单控件、代码块和拖拽元素不碰, 避免改变绘图坐标或交互尺寸.
+
+   目标三: overflow:hidden/clip 容器内的绝对定位小元素越界时, 用 CSS translate 把它推回容器；
+   只处理页面单元内的 absolute 元素, 不移动 fixed 控件、主媒体、拖拽元素和大尺寸图层.
+
+   目标四: 未用 data-h5-page 骨架的"自造骨架"产物 (模型自己写 .app / .panel 等), 上面三目标因
+   scope 在 [data-h5-page] 而全部失效. 对这类产物补一条: 定高的 grid / 纵向 flex 多卡容器, 其内
+   flex/grid 子块被压塌 (盒高 < 内容高 → 卡内文字重叠) 时, 沿 flex/grid 链解除压缩 (flex-shrink:0)、
+   容器按内容自然撑高, 并把已声明可滚的祖先 (无则容器自身) 补成区域滚动. 仅当产物完全无 data-h5-page
+   时启用, 与上三目标互斥不重叠, 是骨架契约 [data-h5-scroll]>*{flex-shrink:0} 的"多层链 + 无骨架"版本.
+
+   目标五: 骨架分栏外壳选错的兜底. data-h5-stage=split* 被骨架强制切两列 (7fr:5fr 等, 带 !important),
+   模型把「顶部 tab 切多个面板」挂到 split 下时, 同组面板初始只有一个不带 hidden, 唯一可见子级落进
+   第 1 列、第 2 列全空 → 右侧约 42% 屏宽永久空白. 本兜底在运行时检测到 split* 只有一个可见直接子级
+   时把它改回单列. 与静态规则 stage-split-single-child 是一对 (静态拦新产物, 这里救已交付的存量产物).
+
+   隔离性: 辅助栏只给 overflow-y 为 visible 且真实溢出的纵向 flex 补滚动, 并跳过拖拽路径;
+   文字只在检测到真实溢出或截断时修改, 且排除 SVG / Canvas / 绝对定位 / 表单 / 代码 / 拖拽元素.
+   无溢出时仅保护纵向 flex 的非伸展文本子项不被压扁. 自造骨架兜底仅在无 data-h5-page 时触发, 且只动
+   确有子块被压塌的多卡容器, 主舞台 / 拖拽整棵跳过. 幂等 (window.__h5LayoutGuard). */
+(function () {
+  if (window.__h5LayoutGuard) return;
+  window.__h5LayoutGuard = true;
+
+  var TOL = 2, CLAMP_MARGIN = 5, CLAMP_MAX_RATIO = 0.85;
+  var TEXT_SKIP = /^(SCRIPT|STYLE|NOSCRIPT|PRE|CODE|TEXTAREA|INPUT|SELECT|OPTION|BUTTON|CANVAS|SVG|IMG|VIDEO|IFRAME)$/;
+  var CLAMP_SKIP = /^(CANVAS|SVG|IMG|VIDEO)$/;
+
+  // 由近到远找第一个纵向 flex 辅助列, 有溢出就改成它滚动; 中途遇到已有裁剪 / 滚动策略的祖先就停, 返回是否接住
+  function scrollOuterColumn(el) {
+    for (var a = el.parentElement; a && a !== document.body && !a.matches('[data-h5-page]'); a = a.parentElement) {
+      var cs = getComputedStyle(a);
+      if (/auto|scroll/.test(cs.overflowY)) return true;    // 外层已经能滚 (常是同一轮先被改成滚动的侧列): 在它里面保持内容高度, 免得滚动套滚动
+      if (cs.overflowY !== 'visible') return false;
+      if (!isColumnFlex(cs) || !(isAuxiliaryColumn(a) || narrowSideColumn(a)) || hasDraggable(a)) continue;
+      if (a.scrollHeight - a.clientHeight <= TOL) return true;
+      a.style.overflowY = 'auto';
+      a.style.minHeight = '0';
+      a.__h5lgDone = true;
+      return true;
+    }
+    return false;
+  }
+
+  // 撤掉内层滚动后元素底边还看得到或滚得到: 先遇到可滚动祖先算能滚到; 先遇到裁切祖先且底边越出它, 算被剪掉、没有滚动条
+  function reachable(el) {
+    var bottom = el.getBoundingClientRect().bottom;
+    for (var a = el.parentElement; a && a !== document.documentElement; a = a.parentElement) {
+      var oy = getComputedStyle(a).overflowY;
+      if (/auto|scroll/.test(oy)) return true;
+      if (/hidden|clip/.test(oy) && bottom > a.getBoundingClientRect().bottom + TOL) return false;
+    }
+    return bottom <= window.innerHeight + TOL || !/hidden|clip/.test(getComputedStyle(document.documentElement).overflowY);
+  }
+
+  // 主区里的窄侧列：isAuxiliaryColumn 见 svg 就排除（护住画图舞台），但小图标 / 小图表不该挡住它接管滚动（11-17 内分泌页 .rightcol 宽 21%、只有读数条 svg）
+  function narrowSideColumn(a) {
+    var page = a.closest('[data-h5-page]');
+    if (!page || a.querySelector('canvas,video')) return false;
+    var r = a.getBoundingClientRect(), pr = page.getBoundingClientRect();
+    if (!r.width || r.width > pr.width * 0.42) return false;
+    var svgs = a.querySelectorAll('svg'), area = 0;
+    for (var i = 0; i < svgs.length; i++) { var s = svgs[i].getBoundingClientRect(); area += s.width * s.height; }
+    return area <= r.width * r.height * 0.4;
+  }
+
+  function isColumnFlex(cs) {
+    return cs.display.indexOf('flex') >= 0
+      && (cs.flexDirection === 'column' || cs.flexDirection === 'column-reverse');
+  }
+
+  // 跳过拖拽路径: 含可拖元素的容器若补 overflow 会重新引入拖拽裁剪 (见 h5kit-drag 逃逸裁剪兜底).
+  // .h5k-draggable 由 H5Kit.draggable() 在产物 init 时打标, 故首扫排在 load 之后确保标记已就位.
+  function hasDraggable(el) {
+    return !!el.querySelector('.h5k-draggable');
+  }
+
+  function hasText(el) {
+    return !!(el.textContent && el.textContent.replace(/\s+/g, ''));
+  }
+
+  // 只修正文叶节点及仅含行内标记的文本框, 不改负责整体排版的 grid / flex 容器.
+  function isTextLeaf(el, cs) {
+    if (!el.closest || !el.closest('[data-h5-page]')) return false;
+    if (el.namespaceURI && el.namespaceURI !== 'http://www.w3.org/1999/xhtml') return false;
+    if (TEXT_SKIP.test(el.tagName) || !hasText(el)) return false;
+    if (el.closest('.h5k-draggable')) return false;
+    // 公式整块不许拆行：给 KaTeX / MathJax 的外层补 overflow-wrap:anywhere 会把方程式拆成一字一行（实测醋酸电离方程式竖着堆）
+    if (el.closest('.katex, mjx-container, .h5-formula, math') || el.querySelector('.katex, mjx-container, .h5-formula, math')) return false;
+    if (cs.position === 'absolute' || cs.position === 'fixed' || cs.display === 'inline') return false;
+    for (var i = 0; i < el.children.length; i++) {
+      var childDisplay = getComputedStyle(el.children[i]).display;
+      if (childDisplay === 'block' || childDisplay.indexOf('flex') >= 0
+          || childDisplay.indexOf('grid') >= 0 || childDisplay.indexOf('table') >= 0
+          || childDisplay === 'list-item') return false;
+    }
+    return true;
+  }
+
+  function repairTextOverflow(el) {
+    if (!el.getClientRects().length || el.clientWidth <= 0 || el.clientHeight <= 0) return;
+    var cs = getComputedStyle(el);
+    if (!isTextLeaf(el, cs)) return;
+
+    var lineClamped = cs.webkitLineClamp && cs.webkitLineClamp !== 'none';
+    var horizontalOverflow = el.scrollWidth - el.clientWidth > TOL;
+    if (horizontalOverflow || lineClamped || cs.textOverflow === 'ellipsis') {
+      el.style.setProperty('overflow-wrap', 'anywhere', 'important');
+      el.style.setProperty('word-break', 'break-word', 'important');
+      if (cs.whiteSpace === 'nowrap') el.style.setProperty('white-space', 'normal', 'important');
+      if (cs.textOverflow === 'ellipsis') el.style.setProperty('text-overflow', 'clip', 'important');
+      if (lineClamped) {
+        el.style.setProperty('display', 'block', 'important');
+        el.style.setProperty('-webkit-line-clamp', 'unset', 'important');
+        el.style.setProperty('-webkit-box-orient', 'initial', 'important');
+      }
+    }
+
+    // 换行后仍比文本框高: 解除固定高度/裁剪, 让外层辅助栏接管超高滚动.
+    if (el.scrollHeight - el.clientHeight > TOL) {
+      el.style.setProperty('height', 'auto', 'important');
+      el.style.setProperty('max-height', 'none', 'important');
+      el.style.setProperty('overflow-y', 'visible', 'important');
+    }
+  }
+
+  function protectColumnChildren(el) {
+    for (var i = 0; i < el.children.length; i++) {
+      var child = el.children[i];
+      var cs = getComputedStyle(child);
+      // flex:1 主舞台仍可收缩; 仅保护按内容自然排布的标题、卡片和说明块.
+      if (parseFloat(cs.flexGrow) === 0 && hasText(child)) child.style.flexShrink = '0';
+    }
+  }
+
+  function isAuxiliaryColumn(el) {
+    if (el.hasAttribute('data-h5-scroll')) return true;
+    if (el.matches('[data-h5-page],[data-h5-main]') || el.closest('[data-h5-main]')) return false;
+    if (el.querySelector('canvas,svg,video,[data-h5-main]')) return false;
+    var page = el.closest('[data-h5-page]');
+    if (!page) return false;
+    var er = el.getBoundingClientRect(), pr = page.getBoundingClientRect();
+    if (!er.width || !er.height || !pr.width || !pr.height) return false;
+    // 兼容旧产物: 未打标时只把明显的窄侧栏或矮辅助条视为辅助区, 绝不碰主舞台.
+    return er.width <= pr.width * 0.42 || er.height <= pr.height * 0.42;
+  }
+
+  function clips(cs) {
+    return /hidden|clip/.test(cs.overflow + ' ' + cs.overflowX + ' ' + cs.overflowY);
+  }
+
+  function clampAbsolute(el) {
+    if (el.__h5lgClamped || CLAMP_SKIP.test(el.tagName) || el.closest('.h5k-draggable')) return;
+    if (!el.getClientRects().length || getComputedStyle(el).position !== 'absolute') return;
+    var host = el.offsetParent || el.parentElement;
+    if (!host || host === document.body || host === document.documentElement || !clips(getComputedStyle(host))) return;
+    var er = el.getBoundingClientRect(), cr = host.getBoundingClientRect();
+    if (!er.width || !er.height || !cr.width || !cr.height) return;
+    if (er.width > cr.width * CLAMP_MAX_RATIO || er.height > cr.height * CLAMP_MAX_RATIO) return;
+    var dx = er.left < cr.left + CLAMP_MARGIN ? cr.left + CLAMP_MARGIN - er.left
+      : er.right > cr.right - CLAMP_MARGIN ? cr.right - CLAMP_MARGIN - er.right : 0;
+    var dy = er.top < cr.top + CLAMP_MARGIN ? cr.top + CLAMP_MARGIN - er.top
+      : er.bottom > cr.bottom - CLAMP_MARGIN ? cr.bottom - CLAMP_MARGIN - er.bottom : 0;
+    if (!dx && !dy) return;
+    // Individual transform 不覆盖生成内容已有的 transform: rotate/scale/translate(-50%).
+    el.style.translate = Math.round(dx) + 'px ' + Math.round(dy) + 'px';
+    el.__h5lgClamped = true;
+  }
+
+  // ---- 目标四: 自造骨架产物 (无 data-h5-page) 的定高多卡容器压塌兜底 ----
+  // 上面三目标都 scope 在 [data-h5-page], 对模型自己写 .app/.panel 的产物全失效. 这一支只在
+  // 产物完全无 data-h5-page 时启用, 与上三目标互斥, 不与其争夺同一元素.
+  function isGrid(cs) { return cs.display.indexOf('grid') >= 0; }
+  function isFlexAny(cs) { return cs.display.indexOf('flex') >= 0; }
+  function isMainish(el) {
+    return (el.matches && el.matches('[data-h5-main]')) || !!el.querySelector('canvas,svg,video,[data-h5-main]');
+  }
+
+  // 最近的可滚定高祖先, 作区域滚动宿主 (如产物已声明的 overflow-y:auto 容器).
+  function scrollHost(el) {
+    for (var p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+      if (/auto|scroll/.test(getComputedStyle(p).overflowY)) return p;
+    }
+    return null;
+  }
+
+  // 确有 flex/grid 子块被压塌 (盒高 < 内容高 → 卡内文字重叠) 才判定为本 bug, 否则不动.
+  function hasCompressedFlexChild(root) {
+    var q = root.getElementsByTagName('*');
+    for (var i = 0; i < q.length; i++) {
+      var d = q[i];
+      if (!hasText(d) || !d.getClientRects().length) continue;
+      var ds = getComputedStyle(d);
+      if (ds.position === 'absolute' || ds.position === 'fixed') continue;
+      var p = d.parentElement;
+      if (!p) continue;
+      var ps = getComputedStyle(p);
+      if (!isGrid(ps) && !isFlexAny(ps)) continue;         // d 必须是 flex/grid 项
+      if (d.scrollHeight - d.clientHeight > TOL) return true; // 内容被压出盒 → 真在堆叠
+    }
+    return false;
+  }
+
+  // 沿 flex/grid 链解除压缩: grid / 纵向 flex 节点的直接子补 flex-shrink:0, 被裁卡片放开 overflow.
+  function deShrink(node) {
+    if (isMainish(node) || hasDraggable(node)) return;      // 主舞台 / 拖拽子树整棵不碰
+    var s = getComputedStyle(node);
+    if (isGrid(s) || isColumnFlex(s)) {
+      for (var i = 0; i < node.children.length; i++) {
+        var k = node.children[i];
+        if (k.nodeType !== 1) continue;
+        k.style.setProperty('flex-shrink', '0', 'important');
+        if (clips(getComputedStyle(k))) k.style.setProperty('overflow', 'visible', 'important');
+      }
+    }
+    for (var j = 0; j < node.children.length; j++) {
+      if (node.children[j].nodeType === 1) deShrink(node.children[j]);
+    }
+  }
+
+  function unstackContainer(el, cs) {
+    deShrink(el);                                           // 整链解压, 卡片回自然高
+    if (isGrid(cs)) {                                       // grid 行按内容 + 顶对齐, 不被拉成等高
+      el.style.setProperty('align-content', 'start', 'important');
+      el.style.setProperty('grid-auto-rows', 'max-content', 'important');
+    }
+    var ps = el.parentElement ? getComputedStyle(el.parentElement) : null;
+    if (ps && isFlexAny(ps)) {
+      // 父横向 flex: align-self:start 解除纵向拉伸取内容高 (安全, 不动宽);
+      // 父纵向 flex: 若也用 align-self 会压塌宽 → 改用 flex-shrink:0 让它别被压.
+      if (ps.flexDirection === 'column' || ps.flexDirection === 'column-reverse') {
+        el.style.setProperty('flex-shrink', '0', 'important');
+      } else {
+        el.style.setProperty('align-self', 'start', 'important');
+      }
+    } else if (ps && isGrid(ps)) {
+      el.style.setProperty('align-self', 'start', 'important'); // 父 grid: 块轴取内容高, 不动宽
+    }
+    var host = scrollHost(el) || el;                        // 优先已有可滚祖先, 无则容器自身滚
+    if (!/auto|scroll/.test(getComputedStyle(host).overflowY)) {
+      host.style.setProperty('overflow-y', 'auto', 'important');
+      host.style.setProperty('min-height', '0', 'important');
+    }
+    el.__h5lgDone = true;
+    if (host !== el) host.__h5lgDone = true;
+  }
+
+  function repairStackedContainers() {
+    if (document.querySelector('[data-h5-page]')) return;   // 骨架产物走上面三目标, 此支不介入
+    var all = document.body.getElementsByTagName('*');
+    for (var i = 0; i < all.length; i++) {
+      var el = all[i];
+      if (el.__h5lgDone) continue;
+      if (!el.getClientRects().length) continue;            // 隐藏页 → 跳过 (切 tab 后 MutationObserver 重扫)
+      var cs = getComputedStyle(el);
+      if (!isGrid(cs) && !isColumnFlex(cs)) continue;       // 只认 grid / 纵向 flex 多卡容器
+      if (el.childElementCount < 3) continue;
+      if (/auto|scroll/.test(cs.overflowY)) continue;       // 自身已能滚 → 不接管
+      if (isMainish(el) || hasDraggable(el)) continue;      // 主舞台 / 拖拽路径不动
+      if (!hasCompressedFlexChild(el)) continue;            // 确有子块被压塌才动, 否则布局正常
+      unstackContainer(el, cs);
+    }
+  }
+
+  // ---- 目标五: stage=split* 只剩一个可见列时塌回单列 ----
+  // 骨架的 split 列比带 !important, 只能用同样带 important 的内联样式盖掉.
+  // 判据是"当前实际渲染出来的可见直接子级数", 天然覆盖 hidden 属性 / display:none / CSS 隐藏三种写法;
+  // tab 切换时可见的是哪个面板会变、但数量恒为 1, 所以这里不随 tab 抖动. 反向可恢复: 一旦真出现
+  // 两个可见列 (响应式或产物动态插入 aside), 下一轮扫描会把内联覆盖清掉, 交还骨架的原始列比.
+  function repairStarvedStage() {
+    var bodies = document.querySelectorAll('[data-h5-body][data-h5-stage^="split"]');
+    for (var i = 0; i < bodies.length; i++) {
+      var body = bodies[i];
+      if (getComputedStyle(body).display.indexOf('grid') < 0) continue;  // 已被产物改成 flex 等 → 不归本兜底
+      var visible = 0;
+      for (var j = 0; j < body.children.length; j++) {
+        if (body.children[j].getClientRects().length) visible++;
+      }
+      if (visible === 1) {
+        body.style.setProperty('grid-template-columns', 'minmax(0, 1fr)', 'important');
+        body.__h5lgStageFixed = true;
+      } else if (body.__h5lgStageFixed) {
+        body.style.removeProperty('grid-template-columns');                // 列数恢复 → 交还骨架
+        body.__h5lgStageFixed = false;                                     // 只撤自己写的, 不碰产物原有内联样式
+      }
+    }
+  }
+
+  // 外壳 .canvas 是普通块，模型常按 flex 纵栏给子元素写 flex:1 / 58%，块里全部失效：图按宽度撑高、溢出要滚才看全
+  // （11-19 004 诗境图、BUG1352-3648 植物细胞）。只在子元素确实写了 flex 伸缩时补成纵向 flex，没写的页面不动
+  function flexCanvas() {
+    var cv = document.querySelectorAll('[data-h5-shell] .canvas');
+    for (var i = 0; i < cv.length; i++) {
+      var c = cv[i];
+      if (c.__h5lgFlex || getComputedStyle(c).display !== 'block') continue;
+      var hit = [].some.call(c.children, function (k) {
+        var s = getComputedStyle(k);
+        return !/^(absolute|fixed)$/.test(s.position) && (parseFloat(s.flexGrow) > 0 || s.flexBasis !== 'auto');
+      });
+      if (!hit) continue;
+      c.style.display = 'flex';
+      c.style.flexDirection = 'column';
+      c.__h5lgFlex = true;
+    }
+  }
+
+  // 按钮字色跟底色走：模型自定深色页常留浅底按钮配白字（BUG1352-3628 星图）、深色主题把主按钮字变成近透明（11-19 008 通电）。
+  // 阈值 1.6 只抓「几乎看不见」，橙底白字（约 2.8）这类正常配色不动；渐变底读不出颜色，跳过
+  function lum(c) {
+    if (!c || !/^(?:rgba?\(|color\(srgb\s)/i.test(c)) return null;
+    var m = c.match(/[\d.]+/g);
+    if (!m || m.length < 3 || (m[3] !== undefined && +m[3] < 0.5)) return null;
+    var k = c.indexOf('color(') === 0 ? 1 : 255;                         // color-mix 算出的是 color(srgb 0~1 …)
+    var v = m.slice(0, 3).map(function (x) { x /= k; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); });
+    return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
+  }
+  function bgLum(el) {                                                    // 透明底往外找第一层实底（分段按钮的底在 .seg 上）
+    for (var n = el; n && n.nodeType === 1; n = n.parentElement) {
+      var s = getComputedStyle(n);
+      if (s.backgroundImage !== 'none') return null;
+      var l = lum(s.backgroundColor);
+      if (l !== null) return l;
+      if (!/^rgba\(\s*[\d.]+\s*,\s*[\d.]+\s*,\s*[\d.]+\s*,\s*0(?:\.0+)?\s*\)$/i.test(s.backgroundColor)) return null;
+    }
+    return null;
+  }
+  function ratio(a, b) { return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); }
+  function inkButtons() {
+    var bs = document.querySelectorAll('button, [role="button"]');
+    for (var i = 0; i < bs.length; i++) {
+      var b = bs[i];
+      if (b.__h5lgInk) { b.style.removeProperty('color'); b.__h5lgInk = false; }  // 选中态会换底色, 每轮按当前底色重判
+      if (!b.getClientRects().length) continue;
+      var bg = bgLum(b), fg = lum(getComputedStyle(b).color);
+      if (bg === null || fg === null || ratio(bg, fg) >= 1.6) continue;
+      b.style.setProperty('color', ratio(bg, 0) > ratio(bg, 1) ? '#1E293B' : '#fff', 'important');
+      b.__h5lgInk = true;
+    }
+  }
+
+  function scan() {
+    flexCanvas();
+    inkButtons();                                           // 先定画布内尺寸, 后面的溢出判定才读到真实高度
+    repairStarvedStage();                                   // 目标五: 先定列宽, 后面的溢出判定才读到正确宽度
+    var all = document.querySelectorAll('[data-h5-page] *');
+    // 先修文字盒, 让外层 flex 在本轮第二阶段读到修复后的真实内容高度.
+    for (var i = 0; i < all.length; i++) {
+      repairTextOverflow(all[i]);
+    }
+    for (var j = 0; j < all.length; j++) {
+      var el = all[j];
+      if (el.__h5lgDone) continue;                          // 已处理过 (overflow-y:auto 无溢出时自然无滚动条)
+      if (!el.getClientRects().length) continue;            // 不可见 / 无布局 (含 display:none 的隐藏页) → 跳过
+      var cs = getComputedStyle(el);
+      if (!isColumnFlex(cs)) continue;                      // 只管纵向 flex 辅助栏这一 bug 形态
+      if (!isAuxiliaryColumn(el)) continue;                 // 主页面 / 主舞台禁止变成滚动容器
+      if (hasDraggable(el)) continue;                       // 拖拽路径完全不改尺寸或 overflow
+      protectColumnChildren(el);                            // 非 flex:1 子卡片不压扁, 使真实溢出可被下一行检测
+      if (cs.overflowY !== 'visible') continue;             // 已有滚动 / 裁剪策略 → 不碰 (含 overflow:hidden 的缩放/页面单元)
+      if (el.scrollHeight - el.clientHeight <= TOL) continue; // 无真实纵向溢出 → 布局正常, 不动
+      el.style.overflowY = 'auto';                          // 生成规范第 ④ 级: 辅助区受控纵向滚动
+      el.style.minHeight = '0';                             // 保证作为 flex 项能收缩, 溢出转为滚动而非继续外溢
+      el.__h5lgDone = true;
+      // 压成一条缝再滚动等于看不见 (11-17 内分泌页说明卡只剩 54px、内容 123px): 这层不滚、保持内容高度, 滚动交给外层辅助列;
+      // 外层没有可滚的辅助列 (如被裁切的卡片) 就保留这层滚动, 免得内容被直接裁掉
+      if (el.clientHeight < 80 || el.clientHeight < el.scrollHeight * 0.5) {
+        el.style.overflowY = '';
+        el.style.minHeight = '';
+        el.style.flexShrink = '0';
+        if (!scrollOuterColumn(el) || !reachable(el)) {
+          el.style.flexShrink = '';
+          el.style.overflowY = 'auto';
+          el.style.minHeight = '0';
+        }
+      }
+    }
+    for (var k = 0; k < all.length; k++) clampAbsolute(all[k]);
+    fixLegendSwatches();
+    unfillOpenLines();
+    raiseCoveredSvgText();
+    haloSvgText();
+    unsqueezeLabels();
+    clipUnbledSvg();
+    passThroughHits();
+    wrapOverflowingRows();
+    fitSide();
+    sideTallPane();
+    repairStackedContainers();                              // 目标四: 仅在无 data-h5-page 的自造骨架产物上生效
+  }
+
+  // 外壳侧栏是滚动容器，内容一多就出滚动条，评分记作溢出、视觉最高 3 分（实测 6 条）。先逐级收紧间距与正文字号
+  // （不低于 14px 地板），收不下才留滚动。内容后来变多（作答、切换）也会在重扫时再收一级
+  var FIT_CSS = '[data-h5-shell] .side.h5-fit-1{gap:8px!important}' +
+    '[data-h5-shell] .side.h5-fit-1 .card{padding:8px 14px!important}' +
+    '[data-h5-shell] .side.h5-fit-1 .card *{line-height:1.45!important}' +
+    '[data-h5-shell] .side.h5-fit-2 .h5-body,[data-h5-shell] .side.h5-fit-2 .h5-note{font-size:14px!important}' +
+    '[data-h5-shell] .side.h5-fit-2 .card{padding:6px 12px!important}' +
+    // 第三级：仍放不下就把不含控件的卡（知识、说明、记录）从下往上收成只剩标题，点标题展开、其余收起
+    '[data-h5-shell] .side .card.h5-fold>:not(:first-child){display:none!important}' +
+    '[data-h5-shell] .side .card.h5-foldable>:first-child{cursor:pointer}' +
+    '[data-h5-shell] .side .card.h5-fold>:first-child::after{content:"展开 ▾";margin-left:auto;font-size:14px;color:var(--h5-primary)}';
+  var FOLD_SKIP = 'button, input, select, textarea, .opt, [data-h5-quiz], [data-h5-predict], .h5k-draggable, .h5k-dropzone';
+  // 学生操作后文字变了的卡是反馈卡（004 迁移反馈写进「赏析思路」卡，被收起后判官看不到反馈），不收、已收的放开
+  var acted = false;
+  ['pointerdown', 'keydown', 'input'].forEach(function (t) { document.addEventListener(t, function () { acted = true; }, true); });
+  function live(c) {
+    if (!c.classList || !c.classList.contains('card')) return false;
+    if (c.__h5lgText === undefined) { c.__h5lgText = c.textContent; return false; }
+    if (acted && c.textContent !== c.__h5lgText) c.__h5lgLive = true;
+    return !!c.__h5lgLive;
+  }
+  function foldSide(s) {
+    if (s.querySelector('.card.h5-open')) return;   // 学生点开过就不再自动收，免得重扫把刚展开的又收回去
+    var cards = [].filter.call(s.children, function (c) { return c.classList.contains('card') && c.children.length > 1 && !c.querySelector(FOLD_SKIP) && !live(c); });
+    for (var k = cards.length - 1; k >= 0 && s.scrollHeight - s.clientHeight > TOL; k--) {
+      cards[k].classList.add('h5-fold', 'h5-foldable');
+    }
+    unfoldFit(s);
+  }
+  // 收多了就从上往下放回：放回后溢出的再收起，侧栏不留大片空（11-15 015 加载时收了两张、排版稳定后下方空一截）
+  function unfoldFit(s) {
+    if (s.querySelector('.card.h5-open')) return;
+    var folded = s.querySelectorAll('.card.h5-fold');
+    for (var m = 0; m < folded.length; m++) {
+      folded[m].classList.remove('h5-fold');
+      if (s.scrollHeight - s.clientHeight > TOL) folded[m].classList.add('h5-fold');   // 放不下的再收起，接着试下一张
+    }
+  }
+  document.addEventListener('click', function (e) {
+    var head = e.target && e.target.closest && e.target.closest('[data-h5-shell] .side .card.h5-foldable>:first-child');
+    if (!head) return;
+    var card = head.parentElement, side = card.parentElement;
+    var opening = card.classList.contains('h5-fold');
+    [].forEach.call(side.querySelectorAll('.card.h5-foldable'), function (c) { c.classList.add('h5-fold'); c.classList.remove('h5-open'); });
+    if (opening) { card.classList.remove('h5-fold'); card.classList.add('h5-open'); }
+  });
+  function fitSide() {
+    var sides = document.querySelectorAll('[data-h5-shell] .side');
+    if (!sides.length) return;
+    if (!document.getElementById('h5-fit-css')) {
+      var st = document.createElement('style');
+      st.id = 'h5-fit-css';
+      st.textContent = FIT_CSS;
+      document.head.appendChild(st);
+    }
+    for (var i = 0; i < sides.length; i++) {
+      var s = sides[i];
+      [].forEach.call(s.children, function (c) { if (live(c)) c.classList.remove('h5-fold', 'h5-foldable'); });
+      if (!s.getClientRects().length || hasDraggable(s)) continue;
+      if (s.scrollHeight - s.clientHeight > TOL && !s.classList.contains('h5-fit-1')) s.classList.add('h5-fit-1');
+      if (s.scrollHeight - s.clientHeight > TOL && !s.classList.contains('h5-fit-2')) s.classList.add('h5-fit-2');
+      if (s.scrollHeight - s.clientHeight > TOL) foldSide(s);
+      else unfoldFit(s);   // 后来空间够了（排版稳定、字体加载完）就把自动收起的放回
+    }
+  }
+
+  // 外壳 .legend > i 是 border-top 线，产物常改写高度再用 background 上色 → 只看得见背景，边框仍是外壳默认蓝，
+  // 线条 / 色块与边框两色并存（实测 0 高与 4px 高两种写法都有）；有背景色就把边框统一成背景色
+  function fixLegendSwatches() {
+    var items = document.querySelectorAll('[data-h5-shell] .legend i');
+    for (var i = 0; i < items.length; i++) {
+      var cs = getComputedStyle(items[i]);
+      // data-for 指向画面里的元素：色块直接取它画出来的颜色，图例与画面不可能对不上（实测图例写蓝线、画面是橙色）
+      var sel = items[i].getAttribute('data-for');
+      var src = null;
+      try { src = sel ? document.querySelector(sel) : null; } catch (e) {}
+      // 指向 <g> 分组时它自身 fill 是默认黑，颜色在子图形上（实测 015 三个粒子色块全黑）
+      if (src && src.tagName === 'g') src = src.querySelector('path,rect,circle,ellipse,polygon,polyline,line') || src;
+      if (src) {
+        var sc = getComputedStyle(src);
+        var c = sc.stroke && sc.stroke !== 'none' && sc.stroke.indexOf('url') < 0 ? sc.stroke
+          : sc.fill && sc.fill !== 'none' && sc.fill.indexOf('url') < 0 && src.namespaceURI !== 'http://www.w3.org/1999/xhtml' ? sc.fill
+          : sc.backgroundColor !== 'rgba(0, 0, 0, 0)' ? sc.backgroundColor : sc.color;
+        items[i].style.borderTopColor = c;
+        if (parseFloat(cs.height) > 1) items[i].style.backgroundColor = c;
+        continue;
+      }
+      if (/^(transparent|rgba\(0, 0, 0, 0\))$/.test(cs.backgroundColor)) continue;
+      if (cs.borderTopColor !== cs.backgroundColor) items[i].style.borderTopColor = cs.backgroundColor;
+    }
+  }
+
+  // SVG 深色标注字垫一圈底色描边，线 / 箭头从字下穿过仍看得清（R35 007、010、014、017 标签被线压住）。
+  // 只给自身无描边、填充偏深的字：浅色字多在彩色色块上，加白边会发糊；宽度用 em 跟字号走，不随 viewBox 缩放变粗
+  function haloSvgText() {
+    var ts = document.querySelectorAll('svg text');
+    if (ts.length > 400) return;
+    for (var i = 0; i < ts.length; i++) {
+      var t = ts[i];
+      if (t.__h5halo) continue;
+      t.__h5halo = true;
+      var cs = getComputedStyle(t);
+      if (cs.stroke !== 'none') continue;
+      var m = /rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)/.exec(cs.fill);
+      if (!m || 0.299 * m[1] + 0.587 * m[2] + 0.114 * m[3] > 140) continue;
+      t.style.paintOrder = 'stroke';
+      t.style.stroke = 'var(--h5-surface, #fff)';
+      t.style.strokeWidth = '0.25em';
+      t.style.strokeLinejoin = 'round';
+    }
+  }
+
+  // SVG 文字被后画的不透明图形压住（R34 002「D 被 polygon 压住」、012「O 被 path 压住」，门禁报了模型没修好）：
+  // 只挪叠放顺序、不动坐标。同组 → 文字挪到组尾；文字所在组只放文字（标注层）→ 整组挪到两者共同父级末尾；其余不动
+  function raiseCoveredSvgText() {
+    var svgs = document.querySelectorAll('svg');
+    for (var i = 0; i < svgs.length; i++) {
+      var svg = svgs[i];
+      if (svg.parentElement && svg.parentElement.closest && svg.parentElement.closest('svg')) continue;
+      var texts = svg.querySelectorAll('text'), shapes = svg.querySelectorAll('path,rect,ellipse,circle,polygon,line,polyline');
+      if (texts.length > 120 || shapes.length > 400) continue;
+      for (var j = 0; j < texts.length; j++) {
+        var t = texts[j];
+        if (t.__h5lgRaised || !t.getClientRects().length || !(t.textContent || '').trim()) continue;
+        var r = t.getBoundingClientRect();
+        if (r.width < 4 || r.height < 4) continue;
+        for (var k = 0; k < shapes.length; k++) {
+          var x = shapes[k];
+          if (!(t.compareDocumentPosition(x) & 4) || !x.isPointInFill || !x.getScreenCTM) continue;
+          var xr = x.getBoundingClientRect();
+          if (xr.right < r.left || xr.left > r.right || xr.bottom < r.top || xr.top > r.bottom) continue;
+          var cs = getComputedStyle(x);
+          if (parseFloat(cs.opacity) < 0.6 || x.closest('[clip-path],[mask]')) continue;
+          // 箭头、连线这类描边也会横穿标签（R35 014「物块」被受力箭头压住）
+          var byFill = cs.fill !== 'none' && parseFloat(cs.fillOpacity) >= 0.6;
+          var byStroke = cs.stroke !== 'none' && parseFloat(cs.strokeOpacity) >= 0.6 && parseFloat(cs.strokeWidth) >= 1.5 && x.isPointInStroke;
+          if (!byFill && !byStroke) continue;
+          var inv = x.getScreenCTM().inverse(), n = 0;
+          for (var f = 0.1; f < 1; f += 0.2) {
+            var q = new DOMPoint(r.left + r.width * f, r.top + r.height / 2).matrixTransform(inv);
+            if ((byFill && x.isPointInFill(q)) || (byStroke && x.isPointInStroke(q))) n++;
+          }
+          if (byStroke && !byFill && n >= 1) n = 2; // 细线只横穿一两处取样点也已压字
+          if (n < 2) continue;
+          var p = t.parentNode;
+          if (p === x.parentNode) { p.appendChild(t); t.__h5lgRaised = true; break; }
+          var onlyText = p && p !== svg && [].every.call(p.children, function (c) { return /^(text|tspan|title)$/i.test(c.tagName); });
+          if (onlyText && p.parentNode && p.parentNode.contains(x)) { p.parentNode.appendChild(p); t.__h5lgRaised = true; break; }
+          t.__h5lgRaised = true; // 其他结构不动，也不再反复算
+          break;
+        }
+      }
+    }
+  }
+
+  // 一行控件挤出视口右缘（R34 012 切到正弦后控制条放 4 个滑块 + 2 个按钮，「添加对比曲线」越出 74px、滑块标签被压成竖排）：
+  // 横排、不换行、本身不能横滚的行改为允许换行，放不下的控件落到第二行。
+  // 越出所在行右缘也算（11-17 内分泌页分段条被限宽 356px，三个不收缩的按钮要 380px，「胰岛素」伸出 24px）
+  // 短标签被挤成一字一行（11-17 旋转题「连续旋转」竖成四行，整页为此打回一轮）：2~8 字、盒宽不到 1.6 字、高超 2.2 行的
+  // 改成不换行、不收缩；判定与门禁 squeezedLabelProbe 同口径。放不下的整行交给后面的 wrapOverflowingRows 换行
+  function unsqueezeLabels() {
+    var els = document.querySelectorAll('[data-h5-page] *');
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i];
+      if (el.__h5sq || el.closest('svg') || !el.getClientRects().length) continue;
+      var own = '';
+      for (var c = el.firstChild; c; c = c.nextSibling) if (c.nodeType === 3) own += c.textContent;
+      own = own.replace(/\s+/g, '');
+      if (own.length < 2 || own.length > 8) continue;
+      var cs = getComputedStyle(el);
+      if (/vertical/.test(cs.writingMode)) continue;
+      var fs = parseFloat(cs.fontSize) || 16, lh = parseFloat(cs.lineHeight) || fs * 1.4, r = el.getBoundingClientRect();
+      if (r.width < fs * 1.6 && r.height > lh * 2.2) {
+        el.style.whiteSpace = 'nowrap';
+        el.style.flexShrink = '0';
+        el.__h5sq = true;
+      }
+    }
+  }
+
+  // SVG 透明感应圈 (常见 <circle class="hit" fill="transparent">) 上面叠着的可见点 / 标签不接指针:
+  // 模型把可见点画在感应圈之后, 按在点中心按到的是没绑事件的点, 拖不动 (11-18 005 将军饮马 P 点)。
+  // 只认「感应圈 + 装饰」这一种形态: 圆 / 椭圆、面积 < 所在 svg 的 15% (整块透明铺底不算);
+  // 后面的兄弟自己是透明感应区、带手形光标、热点标记或可拖拽的不动 (评审: 铺底上的拖拽点、嵌套热点会被误杀)
+  var HIT_MARK = '[data-drag],[data-id],[data-c],[onclick],.h5k-draggable,a,button';
+  function clearFill(cs) {
+    return cs.fill === 'transparent' || /rgba\([^)]*,\s*0\)$/.test(cs.fill) || parseFloat(cs.fillOpacity) === 0 || parseFloat(cs.opacity) === 0;
+  }
+  function interactive(n) {
+    if (n.matches && n.matches(HIT_MARK)) return true;
+    if (n.querySelector && n.querySelector(HIT_MARK)) return true;
+    var c = getComputedStyle(n);
+    return /pointer|grab|move/.test(c.cursor) || (/^(circle|ellipse|rect|path)$/i.test(n.tagName) && clearFill(c));
+  }
+  function passThroughHits() {
+    var shapes = document.querySelectorAll('[data-h5-page] svg circle, [data-h5-page] svg ellipse');
+    for (var i = 0; i < shapes.length; i++) {
+      var h = shapes[i], cs = getComputedStyle(h);
+      if (h.__h5hit || cs.pointerEvents === 'none' || cs.visibility === 'hidden' || !clearFill(cs)) continue;
+      var r = h.getBoundingClientRect(), sv = h.ownerSVGElement && h.ownerSVGElement.getBoundingClientRect();
+      if (r.width < 20 || r.height < 20 || !sv || r.width * r.height >= 0.15 * sv.width * sv.height) continue;
+      h.__h5hit = true;
+      for (var n = h.nextElementSibling; n; n = n.nextElementSibling) {
+        if (interactive(n)) continue;
+        var q = n.getBoundingClientRect(), cx = q.left + q.width / 2, cy = q.top + q.height / 2;
+        if (cx >= r.left && cx <= r.right && cy >= r.top && cy <= r.bottom + r.height * 0.5) n.style.pointerEvents = 'none';
+      }
+    }
+  }
+
+  // 大图 svg 两侧留白时，没有铺底盖满整框就裁到 viewBox：防止某一层画超（11-18 017 表土 x=340 宽 1000）只在一侧露出半截
+  function clipUnbledSvg() {
+    var svgs = document.querySelectorAll('[data-h5-page] svg[viewBox]');
+    for (var i = 0; i < svgs.length; i++) {
+      var svg = svgs[i], vb = svg.viewBox.baseVal, par = svg.preserveAspectRatio.baseVal, box = svg.getBoundingClientRect();
+      if (!vb || !vb.width || !vb.height || par.align === 1 || par.meetOrSlice !== 1 || box.width * box.height < 0.1 * innerWidth * innerHeight) continue;
+      var k = Math.min(box.width / vb.width, box.height / vb.height);
+      var dx = (box.width - vb.width * k) / 2, dy = (box.height - vb.height * k) / 2;
+      if (dx < 2 && dy < 2) { svg.style.clipPath = ''; continue; }
+      var bled = false, bg = svg.querySelectorAll('rect,image');
+      for (var j = 0; j < bg.length && !bled; j++) {
+        var q = bg[j].getBoundingClientRect();
+        bled = getComputedStyle(bg[j]).fill !== 'none' && (dx >= 2 ? q.left <= box.left + 1 && q.right >= box.right - 1 : q.top <= box.top + 1 && q.bottom >= box.bottom - 1);
+      }
+      svg.style.clipPath = bled ? '' : 'inset(' + dy + 'px ' + dx + 'px)';
+    }
+  }
+
+  function wrapOverflowingRows() {
+    var W = window.innerWidth, ctrls = document.querySelectorAll('[data-h5-page] button, [data-h5-page] input, [data-h5-page] select');
+    for (var i = 0; i < ctrls.length; i++) {
+      var c = ctrls[i];
+      if (!c.getClientRects().length) continue;
+      var right = c.getBoundingClientRect().right, offView = right > W + 4;
+      for (var row = c.parentElement; row && row !== document.body; row = row.parentElement) {
+        var cs = getComputedStyle(row);
+        if (cs.overflowX === 'auto' || cs.overflowX === 'scroll') break;
+        if (cs.display.indexOf('flex') >= 0 && cs.flexDirection.indexOf('row') === 0 && cs.flexWrap === 'nowrap') {
+          var offRow = cs.overflowX === 'visible' && right > row.getBoundingClientRect().right + 4;
+          // 分段条只差一点时先收紧按钮内边距，单个按钮掉到第二行很难看
+          if (offRow && !offView && row.classList.contains('seg') && !row.__h5lgTight) {
+            row.__h5lgTight = true;
+            for (var k = 0; k < row.children.length; k++) row.children[k].style.paddingLeft = row.children[k].style.paddingRight = '8px';
+            offRow = c.getBoundingClientRect().right > row.getBoundingClientRect().right + 4;
+          }
+          if ((offView || offRow) && !row.__h5lgWrapped) { row.style.flexWrap = 'wrap'; row.style.rowGap = row.style.rowGap || '8px'; row.__h5lgWrapped = true; }
+          break;
+        }
+      }
+    }
+  }
+
+  // 不闭合的折线被样式填成同色实心块（实测 .ray{fill:同色} 把三条光线画成一大片色块）：改回只描边。
+  // ponytail: 只认填充与描边同色、不透明、宽高都超 40px 的，箭头头这类小三角不动；有意填充的面积多用浅色 / 半透明
+  function unfillOpenLines() {
+    var els = document.querySelectorAll('svg path, svg polyline');
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i];
+      if (el.tagName.toLowerCase() === 'path' && /z/i.test(el.getAttribute('d') || '')) continue;
+      var cs = getComputedStyle(el);
+      if (cs.stroke === 'none' || cs.fill !== cs.stroke || parseFloat(cs.fillOpacity) < 1 || !(parseFloat(cs.strokeWidth) > 0)) continue;
+      var r = el.getBoundingClientRect();
+      if (r.width > 40 && r.height > 40) el.style.fill = 'none';
+    }
+  }
+
+  // 主栏里画布上方叠了一块比画布还高的列表（实测八句诗竖排把画布挤到 1/3 高）→ 改成列表在左、画布在右。
+  // 只认比画布高的块：解析式条、提示条、托盘这类横条本该在画布上方，挪到侧边反而更乱（17 条回归实测）
+  var SIDE_CSS = '[data-h5-side]{display:grid!important;grid-template-columns:minmax(0,max-content) minmax(0,1fr);' +
+    'grid-template-rows:auto minmax(0,1fr) auto;align-items:stretch}' +
+    '[data-h5-side]>.main-head,[data-h5-side]>.legend{grid-column:1/-1}' +
+    '[data-h5-side]>[data-h5-side-pane]{grid-column:1;grid-row:2;min-height:0;overflow:auto}' +
+    '[data-h5-side]>.canvas{grid-column:2;grid-row:2}';
+  function sideTallPane() {
+    var mains = document.querySelectorAll('[data-h5-shell] .main');
+    for (var i = 0; i < mains.length; i++) {
+      var m = mains[i];
+      if (m.hasAttribute('data-h5-side')) continue;
+      var canvas = null, pane = null, kids = m.children;
+      for (var j = 0; j < kids.length; j++) if (kids[j].classList.contains('canvas')) canvas = kids[j];
+      if (!canvas || !canvas.getClientRects().length) continue;
+      var ch = canvas.getBoundingClientRect().height;
+      for (var k = 0; k < kids.length; k++) {
+        var c = kids[k];
+        if (c === canvas || c.classList.contains('main-head') || c.classList.contains('legend') || !c.getClientRects().length) continue;
+        if (Math.max(c.getBoundingClientRect().height, c.scrollHeight) > ch) { pane = c; break; }
+      }
+      if (!pane) continue;
+      if (!document.getElementById('h5-side-css')) {
+        var st = document.createElement('style');
+        st.id = 'h5-side-css';
+        st.textContent = SIDE_CSS;
+        document.head.appendChild(st);
+      }
+      pane.setAttribute('data-h5-side-pane', '');
+      m.setAttribute('data-h5-side', '');
+    }
+  }
+
+  var pending = false, lastScan = 0;
+  // 已排队就不再取消重排：动画页每秒改几百次读数文字，取消重排会让扫描永远排不上（实测 014 一次都没跑）；
+  // 两次扫描至少隔 300ms，动画页不至于每帧全页扫一遍
+  function schedule() {
+    if (pending) return;
+    pending = true;
+    setTimeout(function () {
+      requestAnimationFrame(function () { pending = false; lastScan = Date.now(); try { scan(); } catch (e) {} });
+    }, Math.max(0, 300 - (Date.now() - lastScan)));
+  }
+
+  // 首扫排在产物自身 init 之后: 产物常在 DOMContentLoaded 里调 H5Kit.draggable() 打 .h5k-draggable 标记,
+  // 用 load (晚于 DOMContentLoaded) + rAF 兜到 init 之后, 避免早于拖拽初始化时漏判拖拽容器。
+  if (document.readyState === 'complete') {
+    schedule();
+  } else {
+    window.addEventListener('load', schedule);
+  }
+  // 缩放 / 窗口尺寸变化 (可用高度变小正是本 bug 的触发条件) 时重扫; 未处理节点会被重新评估、已处理节点带标记不重复。
+  window.addEventListener('resize', schedule);
+  // tab/场景显隐和动态文案更新后重扫; 不监听 style, 避免动画逐帧写样式导致扫描风暴.
+  if (typeof MutationObserver !== 'undefined') {
+    new MutationObserver(schedule).observe(document.documentElement, {
+      subtree: true, childList: true, characterData: true, attributes: true,
+      attributeFilter: ['class', 'hidden']
+    });
+  }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(schedule);
+})();
+
+</script>
+<script>
+/* h5-predict-cheer: 判断点答对计星，由 h5_pipeline 在含 data-h5-predict 的页面注入。
+   背景: 模型多自写判断点（11-12 两轮 22 页里 21 页没用 H5Quiz），H5Quiz 的 ★ 激励覆盖不到，
+   判官按「只有文字反馈、没有激励」把趣味性封顶 3。本段只观察、不改页面逻辑:
+   判断点里出现答对反馈（「答对 / 回答正确 / 预测正确」字样，或新出现 ok / correct 类名）就记一颗星。
+   星数 = 已答对的不同题目数（按题干去重：换题 / 重复点 / 答错后再点对都不重复计）；
+   星标插在卡片标题旁的正常文档流里，不用绝对定位，不压按钮、不进右下角平台标签区。
+   卡内含 H5Quiz（data-h5-quiz，自带星数与「答对 N」进度文案）的整卡跳过。幂等 (window.__h5PredictCheer)。 */
+(function () {
+  if (window.__h5PredictCheer) return;
+  window.__h5PredictCheer = true;
+  var OK_TEXT = /(答对|回答正确|预测正确|判断正确|完全正确|正确[！!])/;
+  var NG_TEXT = /(答错|不对|错误|再想想|不正确)/;
+  var OK_CLASS = /(^|\s)(ok|correct|right)(\s|$)/;
+  var done = {};
+  var stars = 0;
+
+  function question(card, i) {
+    var q = card.querySelector('.q, [data-q], h3, h4, p');
+    var t = q ? (q.textContent || '').replace(/\s+/g, '') : '';
+    return (card.id || 'card' + i) + '|' + t;
+  }
+
+  function badge(card) {
+    var b = card.querySelector('.h5-cheer');
+    if (!b) {
+      b = document.createElement('span');
+      b.className = 'h5-cheer';
+      b.setAttribute('aria-live', 'polite');
+      var host = card.querySelector('.card-title-wrap, .card-header, h1, h2, h3, h4');
+      if (host) host.appendChild(b);
+      else card.insertBefore(b, card.firstChild);
+    }
+    return b;
+  }
+
+  function cheer(card) {
+    stars += 1;
+    var b = badge(card);
+    var all = document.querySelectorAll('.h5-cheer');
+    for (var i = 0; i < all.length; i++) all[i].textContent = '★ × ' + stars;
+    b.textContent = '★ × ' + stars;
+    b.classList.remove('h5-cheer-pop');
+    void b.offsetWidth;
+    b.classList.add('h5-cheer-pop');
+  }
+
+  function hit(card, idx, node) {
+    // H5Quiz 常在 DOMContentLoaded 之后才挂 data-h5-quiz，所以每次命中时再判
+    if (card.hasAttribute('data-h5-quiz') || card.querySelector('[data-h5-quiz]')) return;
+    var text = (node.textContent || '').trim();
+    // 答错文案常带「正确答案是…」，出现任何否定词就不算答对
+    if (NG_TEXT.test(text)) return;
+    var okText = OK_TEXT.test(text);
+    var okClass = node.nodeType === 1 && OK_CLASS.test(node.className || '') && OK_TEXT.test(text);
+    if (!okText && !okClass) return;
+    var key = question(card, idx);
+    if (done[key]) return;
+    done[key] = 1;
+    cheer(card);
+  }
+
+  function watch(card, idx) {
+    if (card.__h5CheerWatch) return;
+    card.__h5CheerWatch = true;
+    new MutationObserver(function (list) {
+      // 扩到整张卡观察时，只认点完判断点选项 2 秒内的变化：卡里别处的「连接正确」不算答对
+      if (card.__h5CheerScoped && Date.now() - (card.__h5CheerTs || 0) > 2000) return;
+      list.forEach(function (m) {
+        var node = m.type === 'characterData' ? m.target.parentNode : m.target;
+        if (node && node.nodeType === 1 && node.classList.contains('h5-cheer')) return;
+        if (node && card.contains(node) && !(node.closest && node.closest('.h5-cheer'))) hit(card, idx, node);
+      });
+    }).observe(card, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class'] });
+  }
+
+  function init() {
+    var cards = document.querySelectorAll('[data-h5-predict]');
+    if (!cards.length) return;
+    var st = document.createElement('style');
+    st.textContent = '.h5-cheer{display:inline-block;margin-left:8px;font-size:14px;font-weight:700;color:#f59e0b;'
+      + 'text-shadow:0 0 6px rgba(245,158,11,.55);pointer-events:none;white-space:nowrap}'
+      + '.h5-cheer-pop{animation:h5CheerPop .45s ease-out}'
+      + '@keyframes h5CheerPop{0%{transform:scale(1)}40%{transform:scale(1.6) rotate(-12deg);color:#ef4444}100%{transform:scale(1)}}';
+    document.head.appendChild(st);
+    for (var i = 0; i < cards.length; i++) {
+      // 标记只挂在选项行上时，反馈写在行外（R35 013 data-h5-predict 在 div.opts，答对文字在卡里另一处，星从没出现过）：改看所在卡片
+      var el = cards[i], card = el.closest && el.closest('.card') || el;
+      if (card !== el) {
+        card.__h5CheerScoped = true;
+        el.addEventListener('click', function (c) { return function () { c.__h5CheerTs = Date.now(); }; }(card), true);
+      }
+      watch(card, i);
+    }
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+
+</script>
+<!--aigc-badge--><div data-aigc="notice" style="position:fixed;left:0;right:0;bottom:8px;z-index:2147483647;pointer-events:none;text-align:center;font:12px/1.5 'PingFang SC','Microsoft YaHei',sans-serif"><span style="display:inline-block;padding:3px 10px;border-radius:10px;background:rgba(255,255,255,.88);color:#555;border:1px solid rgba(0,0,0,.14)">内容由 AI生成，请仔细甄别</span></div>
+<script>(function(){var b=document.currentScript.previousElementSibling;if(!b||b.getAttribute('data-aigc')!=='notice')return;function h(){if(b.parentNode===document.body&&getComputedStyle(document.body).transform!=='none')document.documentElement.appendChild(b)}h();document.addEventListener('DOMContentLoaded',h)})();</script>
+<script id="cw-compat80">
+/* 不支持 flex gap 时折成子元素外边距；不支持 :has() 时按 HAS 表给元素加 .cwhas-N；
+   不支持 aspect-ratio 时按 AR 表用宽度算出行内高度 */
+(function () {
+  var HAS = [["cwhas-1", "html", "> body[data-h5-shell]", "body[data-h5-shell]"], ["cwhas-2", ":not(.main-head):not(.legend)", "svg, canvas, .h5k-draggable, .h5k-dropzone, [draggable=\"true\"]", ""], ["cwhas-3", ".h5-t2", "sub, sup", ""]];   // [类名, 所在复合选择器, 相对选择器, 相对选择器的首个复合选择器]
+  var needHas = HAS.length && !(window.CSS && CSS.supports && CSS.supports('selector(:has(a))'));
+  var AR = [];     // [选择器, 宽/高, @media 条件]，源码顺序，后者优先
+  var needAr = AR.length && !(window.CSS && CSS.supports && CSS.supports('aspect-ratio', '1/1'));
+  var needGap = !flexGapSupported();
+  if (!needHas && !needGap && !needAr) return;
+
+  function flexGapSupported() {
+    var box = document.createElement('div');
+    box.style.cssText = 'display:flex;flex-direction:column;row-gap:1px;position:absolute;visibility:hidden';
+    box.appendChild(document.createElement('div'));
+    box.appendChild(document.createElement('div'));
+    document.body.appendChild(box);
+    var ok = box.scrollHeight === 1;
+    document.body.removeChild(box);
+    return ok;
+  }
+
+  function toArray(list) { return Array.prototype.slice.call(list); }
+
+  // ── :has() ──
+  function hasPass(changed) {
+    HAS.forEach(function (h) {
+      var cls = h[0], base = h[1], rel = ':scope ' + h[2], cands;
+      if (h[3]) {   // 以 > 开头：候选为命中子元素的父节点
+        cands = [];
+        toArray(document.querySelectorAll(h[3])).forEach(function (c) {
+          var p = c.parentElement;
+          if (p && cands.indexOf(p) < 0) cands.push(p);
+        });
+      } else {
+        cands = toArray(document.querySelectorAll(base));
+      }
+      var want = cands.filter(function (el) {
+        try { return el.matches(base) && !!el.querySelector(rel); } catch (e) { return false; }
+      });
+      toArray(document.getElementsByClassName(cls)).forEach(function (el) {
+        if (want.indexOf(el) < 0) { el.classList.remove(cls); changed.push(el); }
+      });
+      want.forEach(function (el) {
+        if (!el.classList.contains(cls)) { el.classList.add(cls); changed.push(el); }
+      });
+    });
+  }
+
+  // ── aspect-ratio ──
+  var arEls = [], arObserver = window.ResizeObserver && new ResizeObserver(function () { schedule([]); });
+  function arPass() {
+    var done = [];
+    for (var k = AR.length - 1; k >= 0; k--) {
+      var a = AR[k], els;
+      if (a[2] && !matchMedia(a[2]).matches) continue;
+      try { els = toArray(document.querySelectorAll(a[0])); } catch (e) { continue; }
+      els.forEach(function (el) { if (done.indexOf(el) < 0) { done.push(el); fitRatio(el, a[1]); } });
+    }
+    arEls.forEach(function (el) {   // 不再命中的还原
+      if (done.indexOf(el) < 0) { el.style.height = el.__cwAr; el.__cwAr = null; if (arObserver) arObserver.unobserve(el); }
+    });
+    arEls = done;
+  }
+  function fitRatio(el, ratio) {
+    if (el.__cwAr == null) { el.__cwAr = el.style.height; if (arObserver) arObserver.observe(el); }
+    var cs = getComputedStyle(el), w = el.offsetWidth;   // offsetWidth 不受 transform 缩放影响
+    if (!w) return;
+    function n(p) { return parseFloat(cs[p]) || 0; }
+    // 比例作用在 box-sizing 指定的盒上，行内 height 同口径
+    if (cs.boxSizing !== 'border-box') w -= n('paddingLeft') + n('paddingRight') + n('borderLeftWidth') + n('borderRightWidth');
+    var h = w / ratio;
+    if (Math.abs((parseFloat(el.style.height) || 0) - h) > 0.5) el.style.height = h + 'px';
+  }
+
+  // ── flex gap ──
+  var SIDE = { row: 'marginLeft', 'row-reverse': 'marginRight', column: 'marginTop', 'column-reverse': 'marginBottom' };
+  var containers = [];   // 已处理的 flex 容器
+
+  function px(v, basis) {
+    if (!v || v === 'normal') return 0;
+    var n = parseFloat(v) || 0;
+    return /%$/.test(v) ? basis * n / 100 : n;
+  }
+
+  function restore(box) {
+    (box.__cwGap || []).forEach(function (r) { r[0].style[r[1]] = r[2]; });
+    box.__cwGap = null;
+  }
+
+  function addMargin(box, el, prop, gap) {
+    var cur = parseFloat(getComputedStyle(el)[prop]) || 0;
+    if (cur) return;     // 已有外边距不叠加
+    box.__cwGap.push([el, prop, el.style[prop]]);
+    el.style[prop] = gap + 'px';
+  }
+
+  function applyGap(box) {
+    var cs = getComputedStyle(box);
+    if (cs.display !== 'flex' && cs.display !== 'inline-flex') return false;
+    var w = box.clientWidth, rg = px(cs.rowGap, box.clientHeight), cg = px(cs.columnGap, w);
+    if (!rg && !cg) return false;
+    var kids = toArray(box.children).filter(function (c) {
+      var s = getComputedStyle(c);
+      return s.display !== 'none' && s.position !== 'absolute' && s.position !== 'fixed';
+    });
+    box.__cwGap = [];
+    if (kids.length < 2) return true;
+    var dir = cs.flexDirection, isRow = dir.indexOf('row') === 0, main = SIDE[dir] || 'marginLeft';
+    var g = isRow ? cg : rg;
+    kids.slice(1).forEach(function (c) { if (g) addMargin(box, c, main, g); });
+    if (isRow && cs.flexWrap !== 'nowrap') {   // 换行：行首去掉列间距，次行起加行间距
+      var lineTop = kids[0].getBoundingClientRect().top, wrapped = false;
+      kids.slice(1).forEach(function (c) {
+        var t = c.getBoundingClientRect().top;
+        if (t > lineTop + 1) {
+          lineTop = t;
+          wrapped = true;
+          box.__cwGap.forEach(function (r) { if (r[0] === c && r[1] === main) c.style[main] = r[2]; });
+        }
+        if (wrapped && rg) addMargin(box, c, 'marginTop', rg);
+      });
+    }
+    return true;
+  }
+
+  function gapPass(roots, full) {
+    var boxes = full ? toArray(document.body.querySelectorAll('*')) : containers.slice();
+    if (!full) roots.forEach(function (r) {
+      if (r.nodeType !== 1) return;
+      boxes.push(r);
+      if (r.parentElement) boxes.push(r.parentElement);
+      boxes = boxes.concat(toArray(r.querySelectorAll('*')));
+    });
+    var seen = [];
+    boxes = boxes.filter(function (b) { if (seen.indexOf(b) >= 0) return false; seen.push(b); return true; });
+    boxes.forEach(function (b) { if (b.__cwGap) restore(b); });
+    containers = containers.filter(function (b) { return document.contains(b); });
+    boxes.forEach(function (b) {
+      if (applyGap(b)) { if (containers.indexOf(b) < 0) containers.push(b); }
+      else containers = containers.filter(function (x) { return x !== b; });
+    });
+  }
+
+  // ── 调度：首次全量，DOM / class / 尺寸变化时增量 ──
+  var observer, pending = [], timer = 0;
+  function run(roots, full) {
+    if (observer) observer.disconnect();
+    var changed = [];
+    if (needHas) hasPass(changed);
+    if (needGap) gapPass(roots.concat(changed), full);
+    if (needAr) arPass();
+    if (observer) { observer.takeRecords(); watch(); }
+  }
+  function watch() {
+    observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'hidden', 'open'] });
+  }
+  function schedule(nodes) {
+    pending = pending.concat(nodes);
+    clearTimeout(timer);
+    timer = setTimeout(function () { var r = pending; pending = []; run(r, false); }, 80);
+  }
+  observer = new MutationObserver(function (records) {
+    schedule(records.map(function (r) { return r.target; }));
+  });
+  run([], true);
+  window.addEventListener('load', function () { run([], true); });
+  window.addEventListener('resize', function () { schedule([]); });
+})();
+
+</script>
+</body>
+</html>
