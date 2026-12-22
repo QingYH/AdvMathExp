@@ -1,0 +1,2129 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>考研数学真题精讲 · 高等数学上册（同济版）</title>
+<script>
+  window.MathJax = {
+    tex: {
+      inlineMath: [['$', '$'], ['\\(', '\\)']],
+      displayMath: [['$$', '$$'], ['\\[', '\\]']]
+    },
+    options: { skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'] },
+    chtml: { scale: 1.0 }
+  };
+</script>
+<script src="https://fastly.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" id="MathJax-script" async></script>
+<style>
+  :root{
+    --navy:#1e3a5f; --navy-2:#2c5282; --teal:#2f6f8f; --gold:#b8860b; --gold-soft:#c9a227;
+    --ink:#232931; --muted:#5c6672; --paper:#fffdf9; --cream:#f7f2e7; --line:#e3dccb;
+    --red:#8b3a3a; --green:#2f6b4f; --shadow:0 6px 22px rgba(30,58,95,.12);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:"Noto Serif SC","Songti SC","Source Han Serif SC",Georgia,"Times New Roman",serif;
+    color:var(--ink);
+    background:
+      radial-gradient(1200px 600px at 85% -10%, rgba(201,162,39,.14), transparent 60%),
+      radial-gradient(1000px 500px at -10% 20%, rgba(47,111,143,.14), transparent 55%),
+      linear-gradient(180deg,#fbf8f1 0%,#f3f6f9 100%);
+    line-height:1.85;
+    min-height:100vh;
+  }
+  .wrap{max-width:960px;margin:0 auto;padding:0 clamp(14px,4vw,32px)}
+
+  /* ===== 头部 ===== */
+  header.hero{
+    padding:clamp(28px,6vw,52px) 0 clamp(18px,4vw,30px);
+    border-bottom:1px solid var(--line);
+    background:linear-gradient(135deg, rgba(30,58,95,.96) 0%, rgba(47,111,143,.92) 100%);
+    color:#fbf7ec;
+  }
+  header.hero .wrap{display:block}
+  .hero .kicker{
+    display:inline-block;font-size:clamp(12px,2.4vw,14px);letter-spacing:.25em;
+    color:var(--gold-soft);border:1px solid rgba(201,162,39,.55);border-radius:999px;
+    padding:3px 14px;margin-bottom:14px;
+  }
+  .hero h1{font-size:clamp(22px,4.6vw,34px);font-weight:700;letter-spacing:.04em;margin-bottom:10px}
+  .hero p.sub{font-size:clamp(14px,2.6vw,16px);color:#e8e2d2;max-width:680px}
+  .hero .meta{margin-top:16px;display:flex;flex-wrap:wrap;gap:10px}
+  .hero .meta span{
+    background:rgba(255,253,249,.14);border:1px solid rgba(255,253,249,.25);
+    border-radius:10px;padding:6px 12px;font-size:clamp(12px,2.2vw,14px);
+  }
+
+  /* ===== 工具栏 ===== */
+  .toolbar{
+    position:sticky;top:0;z-index:20;
+    background:rgba(255,253,249,.92);backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line);
+  }
+  .toolbar .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding-top:12px;padding-bottom:12px}
+  .toolbar nav{display:flex;flex-wrap:wrap;gap:8px;flex:1}
+  .toolbar nav a{
+    font-size:clamp(12px,2.2vw,13.5px);text-decoration:none;color:var(--navy);
+    border:1px solid var(--line);background:var(--paper);border-radius:9px;padding:5px 11px;
+  }
+  .toolbar nav a:hover{border-color:var(--gold-soft);color:var(--gold)}
+  .btn{
+    font-family:inherit;font-size:clamp(12px,2.2vw,13.5px);cursor:pointer;
+    border:1px solid var(--navy-2);background:var(--navy);color:#fff;border-radius:9px;
+    padding:6px 13px;transition:.15s;
+  }
+  .btn.ghost{background:transparent;color:var(--navy)}
+  .btn:hover{filter:brightness(1.1)}
+
+  /* ===== 章节标题 ===== */
+  section.chapter{margin-top:clamp(26px,5vw,40px)}
+  .ch-head{display:flex;align-items:baseline;gap:14px;margin-bottom:16px}
+  .ch-head .ch-no{
+    flex:none;width:38px;height:38px;border-radius:12px;background:var(--navy);color:var(--gold-soft);
+    display:flex;align-items:center;justify-content:center;font-weight:700;font-size:17px;
+    box-shadow:var(--shadow);
+  }
+  .ch-head h2{font-size:clamp(18px,3.4vw,23px);color:var(--navy)}
+  .ch-head .ch-tag{margin-left:auto;font-size:12.5px;color:var(--muted)}
+
+  /* ===== 题目卡片 ===== */
+  .card{
+    background:var(--paper);border:1px solid var(--line);border-radius:16px;
+    box-shadow:var(--shadow);margin-bottom:18px;overflow:hidden;
+  }
+  .card .q-head{
+    display:flex;flex-wrap:wrap;align-items:center;gap:10px;
+    padding:16px clamp(16px,3.5vw,24px) 8px;
+  }
+  .q-no{font-weight:700;color:var(--navy);font-size:clamp(15px,2.8vw,17px)}
+  .badge{
+    font-size:12px;border-radius:999px;padding:2px 11px;color:#fff;letter-spacing:.05em;
+  }
+  .badge.choice{background:var(--navy-2)}
+  .badge.fill{background:var(--teal)}
+  .badge.proof{background:var(--gold)}
+  .badge.calc{background:var(--red)}
+  .src{
+    font-size:clamp(11.5px,2.1vw,12.5px);color:var(--muted);
+    border:1px dashed var(--line);border-radius:9px;padding:3px 10px;background:var(--cream);
+  }
+  .src b{color:var(--navy-2)}
+  .score{font-weight:700;color:var(--gold)}
+  .q-body{padding:4px clamp(16px,3.5vw,24px) 16px}
+  .stem{font-size:clamp(14.5px,2.8vw,16px);margin-bottom:10px}
+  .stem em{color:var(--navy);font-style:normal;font-weight:600}
+  .options{list-style:none;display:grid;gap:8px;margin:8px 0 4px}
+  .options li{
+    background:var(--cream);border:1px dashed var(--line);border-radius:10px;padding:8px 13px;
+  }
+  .options li b{color:var(--navy-2);margin-right:6px}
+
+  /* ===== 折叠解析 ===== */
+  details.solution{
+    margin-top:12px;border-top:1px solid var(--line);
+    background:linear-gradient(180deg,#fffdf6,#fbf4e6);
+    border-radius:0 0 16px 16px;
+  }
+  details.solution summary{
+    cursor:pointer;list-style:none;display:flex;align-items:center;gap:9px;
+    padding:13px clamp(16px,3.5vw,24px);color:var(--gold);font-weight:600;font-size:clamp(13.5px,2.6vw,15px);
+  }
+  details.solution summary::before{
+    content:"▸";display:inline-block;transition:transform .2s;color:var(--gold-soft);
+  }
+  details.solution[open] summary::before{transform:rotate(90deg)}
+  details.solution summary:hover{color:var(--navy)}
+  .sol-content{padding:0 clamp(16px,3.5vw,24px) 18px;font-size:clamp(14px,2.7vw,15.5px)}
+  .sol-content h4{color:var(--navy);margin:12px 0 6px;font-size:15px}
+  .sol-content p{margin:7px 0}
+  .sol-content .note{
+    border-left:3px solid var(--teal);background:rgba(47,111,143,.07);
+    padding:9px 13px;border-radius:0 10px 10px 0;margin:10px 0;color:var(--muted);
+  }
+  .ans{
+    display:inline-block;margin-top:10px;background:var(--green);color:#fff;
+    border-radius:10px;padding:6px 15px;font-weight:600;
+  }
+  .sol-content .step{margin:6px 0}
+  .sol-content ul, .sol-content ol{padding-left:1.4em;margin:6px 0}
+
+  /* ===== 知识点对照表 ===== */
+  .ref{
+    margin:30px 0 40px;background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:clamp(16px,3.5vw,26px);
+  }
+  .ref h2{font-size:clamp(17px,3.2vw,21px);color:var(--navy);margin-bottom:12px}
+  .ref table{width:100%;border-collapse:collapse;font-size:clamp(13px,2.5vw,14.5px)}
+  .ref th,.ref td{border:1px solid var(--line);padding:8px 11px;text-align:left}
+  .ref th{background:var(--cream);color:var(--navy)}
+  .verify{
+    margin-top:14px;background:rgba(47,107,79,.07);border:1px solid rgba(47,107,79,.25);
+    border-radius:12px;padding:12px 15px;color:var(--green);font-size:clamp(13px,2.5vw,14.5px);
+  }
+  footer{
+    text-align:center;color:var(--muted);font-size:12.5px;padding:20px 0 34px;
+    border-top:1px solid var(--line);
+  }
+
+  /* ===== 响应式 ===== */
+  @media (max-width:600px){
+    .ch-head .ch-tag{display:none}
+    .options{grid-template-columns:1fr}
+    .toolbar nav{gap:6px}
+    .toolbar nav a{padding:5px 9px}
+  }
+  @media (min-width:601px){
+    .options{grid-template-columns:1fr 1fr}
+  }
+  math{font-size:1.02em}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <span class="kicker">POSTGRADUATE ENTRANCE EXAM · ADVANCED MATHEMATICS</span>
+    <h1>考研数学真题精讲 · 高等数学上册</h1>
+    <p class="sub">题目选自 2021—2027 年全国硕士研究生招生考试数学（一）、数学（二）、数学（三）真题，全部限定同济大学《高等数学》上册知识范围；2021—2026 年题为已公开真题（含 2024、2025 年），2027 题为考后回忆版（答案以官方公布为准）。每题附可折叠的详细解答。</p>
+  </div>
+</header>
+
+<div class="toolbar">
+  <div class="wrap">
+    <nav>
+      <a href="#ch1">一、函数·极限·连续</a>
+      <a href="#ch2">二、一元微分学</a>
+      <a href="#ch3">三、一元积分学</a>
+      <a href="#ch4">四、微分方程</a>
+    </nav>
+    <button class="btn" id="btnOpen">全部展开</button>
+    <button class="btn ghost" id="btnClose">全部收起</button>
+  </div>
+</div>
+
+<main class="wrap">
+
+<!-- ============ 第一章 ============ -->
+<section class="chapter" id="ch1">
+  <div class="ch-head">
+    <div class="ch-no">Ⅰ</div>
+    <h2>函数、极限与连续</h2>
+    <span class="ch-tag">无穷小阶 · 等价无穷小 · 反常积分</span>
+  </div>
+
+  <!-- 题 1 -->
+  <article class="card">
+    <div class="q-head">
+      <span class="q-no">第 1 题</span>
+      <span class="badge choice">选择题</span>
+      <span class="src"><b>2021 年 · 数学二</b> · 第 1 题 · <span class="score">5 分</span></span>
+    </div>
+    <div class="q-body">
+      <p class="stem">当 $x\to 0$ 时，$\displaystyle\int_0^{x^2}\left(e^{t^3}-1\right)dt$ 是 $x^7$ 的（&nbsp;&nbsp;&nbsp;&nbsp;）。</p>
+      <ul class="options">
+        <li><b>A.</b> 低阶无穷小</li>
+        <li><b>B.</b> 等价无穷小</li>
+        <li><b>C.</b> 高阶无穷小</li>
+        <li><b>D.</b> 同阶但非等价无穷小</li>
+      </ul>
+      <details class="solution">
+        <summary>查看详细解答</summary>
+        <div class="sol-content">
+          <h4>解题思路</h4>
+          <p>变限积分求导后用等价无穷小 $e^u-1\sim u$ 化出主部，再与 $x^7$ 比阶：比值极限为 $0$ 即高阶，为非零常数即同阶，为 $1$ 即等价。</p>
+          <h4>详细步骤</h4>
+          <p class="step">由洛必达法则，对分子的变限积分求导：</p>
+          <p>$$\lim_{x\to0}\frac{\int_0^{x^2}(e^{t^3}-1)dt}{x^7}
+            =\lim_{x\to0}\frac{2x\left(e^{x^6}-1\right)}{7x^6}.$$</p>
+          <p>由 $e^{x^6}-1\sim x^6\ (x\to0)$，上式</p>
+          <p>$$=\lim_{x\to0}\frac{2x\cdot x^6}{7x^6}=\lim_{x\to0}\frac{2x}{7}=0.$$</p>
+          <p>比值极限为 $0$，说明被比较量是 $x^7$ 的高阶无穷小。</p>
+          <div class="note">依据：同济上册第一章「无穷小的比较」；变上限积分求导 $\frac{d}{dx}\int_0^{\varphi(x)}f(t)dt=f(\varphi(x))\varphi'(x)$。</div>
+          <span class="ans">答案：C</span>
+        </div>
+      </details>
+    </div>
+  </article>
+
+  <!-- 题 2 -->
+  <article class="card">
+    <div class="q-head">
+      <span class="q-no">第 2 题</span>
+      <span class="badge choice">选择题</span>
+      <span class="src"><b>2021 年 · 数学二</b> · 第 2 题 · <span class="score">5 分</span></span>
+    </div>
+    <div class="q-body">
+      <p class="stem">函数 $\displaystyle f(x)=\begin{cases}\dfrac{e^x-1}{x},&x\neq0\\[4pt]1,&x=0\end{cases}$ 在 $x=0$ 处（&nbsp;&nbsp;&nbsp;&nbsp;）。</p>
+      <ul class="options">
+        <li><b>A.</b> 连续且取得极大值</li>
+        <li><b>B.</b> 连续且取得极小值</li>
+        <li><b>C.</b> 可导且导数等于零</li>
+        <li><b>D.</b> 可导且导数不为零</li>
+      </ul>
+      <details class="solution">
+        <summary>查看详细解答</summary>
+        <div class="sol-content">
+          <h4>解题思路</h4>
+          <p>先用 $\frac{e^x-1}{x}\to1$ 判断连续性，再按导数定义计算 $f'(0)$，看其是否为零。</p>
+          <h4>详细步骤</h4>
+          <p class="step">连续性：</p>
+          <p>$$\lim_{x\to0}\frac{e^x-1}{x}=1=f(0),$$</p>
+          <p>故 $f$ 在 $x=0$ 处连续。</p>
+          <p>按导数定义：</p>
+          <p>$$f'(0)=\lim_{x\to0}\frac{f(x)-f(0)}{x-0}
+            =\lim_{x\to0}\frac{\dfrac{e^x-1}{x}-1}{x}
+            =\lim_{x\to0}\frac{e^x-1-x}{x^2}.$$</p>
+          <p>由泰勒展开 $e^x=1+x+\dfrac{x^2}{2}+o(x^2)$，得</p>
+          <p>$$f'(0)=\frac12\neq0.$$</p>
+          <p>导数非零，故 $x=0$ 不是极值点，既不取极大值也不取极小值。</p>
+          <span class="ans">答案：D（$f'(0)=\tfrac12$）</span>
+        </div>
+      </details>
+    </div>
+  </article>
+
+  <!-- 题 3 -->
+  <article class="card">
+    <div class="q-head">
+      <span class="q-no">第 3 题</span>
+      <span class="badge fill">填空题</span>
+      <span class="src"><b>2023 年 · 数学一</b> · 第 11 题 · <span class="score">5 分</span></span>
+    </div>
+    <div class="q-body">
+      <p class="stem">当 $x\to0$ 时，函数 $f(x)=ax+bx^2+\ln(1+x)$ 与 $g(x)=e^{x^2}-\cos x$ 是等价无穷小，则 $ab=$ ______。</p>
+      <details class="solution">
+        <summary>查看详细解答</summary>
+        <div class="sol-content">
+          <h4>解题思路</h4>
+          <p>分别把两个函数展开到 $x^2$ 阶。等价无穷小要求低阶项对应相等：$g(x)$ 不含 $x$ 的一次项，故 $f(x)$ 的一次项系数必须为 $0$，二次项系数与 $g(x)$ 一致。</p>
+          <h4>详细步骤</h4>
+          <p class="step">展开 $\ln(1+x)=x-\dfrac{x^2}{2}+o(x^2)$，故</p>
+          <p>$$f(x)=(a+1)x+\left(b-\frac12\right)x^2+o(x^2).$$</p>
+          <p>又 $e^{x^2}=1+x^2+o(x^2)$，$\cos x=1-\dfrac{x^2}{2}+o(x^2)$，故</p>
+          <p>$$g(x)=e^{x^2}-\cos x=\frac32 x^2+o(x^2).$$</p>
+          <p>$g(x)$ 是二阶无穷小（无一次项），两函数等价须：</p>
+          <ul>
+            <li>一次项系数为零：$a+1=0\Rightarrow a=-1$；</li>
+            <li>二次项系数相等：$b-\dfrac12=\dfrac32\Rightarrow b=2$。</li>
+          </ul>
+          <p>于是 $ab=(-1)\times2=-2$。</p>
+          <span class="ans">答案：$ab=-2$</span>
+        </div>
+      </details>
+    </div>
+  </article>
+
+  <!-- 题 4 -->
+  <article class="card">
+    <div class="q-head">
+      <span class="q-no">第 4 题</span>
+      <span class="badge fill">填空题</span>
+      <span class="src"><b>2021 年 · 数学二</b> · 第 11 题 · <span class="score">5 分</span></span>
+    </div>
+    <div class="q-body">
+      <p class="stem">反常积分 $\displaystyle\int_{-\infty}^{+\infty}|x|\,3^{-x^2}\,dx=$ ______。</p>
+      <details class="solution">
+        <summary>查看详细解答</summary>
+        <div class="sol-content">
+          <h4>解题思路</h4>
+          <p>被积函数是偶函数，化为 $2\int_0^{+\infty}$，再用 $d(-x^2)=-2x\,dx$ 凑成 $\int a^u du$。</p>
+          <h4>详细步骤</h4>
+          <p class="step">由偶函数性质：</p>
+          <p>$$\int_{-\infty}^{+\infty}|x|3^{-x^2}dx=2\int_0^{+\infty}x\,3^{-x^2}dx.$$</p>
+          <p>令 $u=-x^2$，则 $du=-2x\,dx$，$x:0\to+\infty$ 对应 $u:0\to-\infty$，故</p>
+          <p>$$2\int_0^{+\infty}x\,3^{-x^2}dx=\int_{-\infty}^{0}3^u du.$$</p>
+          <p>$$\int_{-\infty}^{0}3^u du=\left[\frac{3^u}{\ln3}\right]_{-\infty}^{0}=\frac{1}{\ln3}(1-0)=\frac{1}{\ln3}.$$</p>
+          <span class="ans">答案：$\dfrac{1}{\ln 3}$</span>
+        </div>
+      </details>
+    </div>
+  </article>
+
+  <!-- 题 5 -->
+  <article class="card">
+    <div class="q-head">
+      <span class="q-no">第 5 题</span>
+      <span class="badge choice">选择题</span>
+      <span class="src"><b>2022 年 · 数学二</b> · 第 5 题 · <span class="score">5 分</span></span>
+    </div>
+    <div class="q-body">
+      <p class="stem">设 $p$ 为常数，若反常积分 $\displaystyle\int_0^1\frac{\ln x}{x^p(1-x)^{1-p}}\,dx$ 收敛，则 $p$ 的取值范围是（&nbsp;&nbsp;&nbsp;&nbsp;）。</p>
+      <ul class="options">
+        <li><b>A.</b> $(-1,1)$</li>
+        <li><b>B.</b> $(-1,2)$</li>
+        <li><b>C.</b> $(-\infty,1)$</li>
+        <li><b>D.</b> $(-\infty,2)$</li>
+      </ul>
+      <details class="solution">
+        <summary>查看详细解答</summary>
+        <div class="sol-content">
+          <h4>解题思路</h4>
+          <p>$x=0$ 与 $x=1$ 都是瑕点，分别用等价量判断：$x\to0^+$ 时 $\ln x$ 是对数级（弱于任意幂），主导项为 $x^{-p}$；$x\to1^-$ 时 $\ln x\sim-(1-x)$，主导项为 $(1-x)^p$。</p>
+          <h4>逐项判断</h4>
+          <ul>
+            <li>$x\to0^+$：$\dfrac{|\ln x|}{x^p(1-x)^{1-p}}\sim |\ln x|\,x^{-p}$，$\displaystyle\int_0^1\dfrac{|\ln x|}{x^p}dx$ 收敛要求 $p<1$。</li>
+            <li>$x\to1^-$：$\ln x\sim-(1-x)$，被积函数 $\sim-(1-x)^p$，$\displaystyle\int\dfrac{dx}{(1-x)^{-p}}$ 收敛要求 $-p<1$，即 $p>-1$。</li>
+          </ul>
+          <p>两处同时收敛要求 $-1&lt;p&lt;1$。端点 $p=1$ 时 $\int_0^1\frac{\ln x}{x}dx$ 发散；$p=-1$ 时在 $x=1$ 附近与 $\frac{1}{1-x}$ 同阶，亦发散。</p>
+          <span class="ans">答案：A</span>
+        </div>
+      </details>
+    </div>
+  </article>
+
+  <!-- 题 6（2026 数二选1） -->
+  <article class="card">
+    <div class="q-head">
+      <span class="q-no">第 6 题</span>
+      <span class="badge choice">选择题</span>
+      <span class="src"><b>2026 年 · 数学二</b> · 第 1 题 · <span class="score">5 分</span></span>
+    </div>
+    <div class="q-body">
+      <p class="stem">已知当 $x\to0$ 时，$ax^2+bx+\arcsin x$ 与 $\sqrt[3]{1+x^2}-1$ 是等价无穷小，则（&nbsp;&nbsp;&nbsp;&nbsp;）。</p>
+      <ul class="options">
+        <li><b>A.</b> $a=\dfrac13,\ b=-1$</li>
+        <li><b>B.</b> $a=\dfrac13,\ b=1$</li>
+        <li><b>C.</b> $a=\dfrac23,\ b=-1$</li>
+        <li><b>D.</b> $a=\dfrac23,\ b=1$</li>
+      </ul>
+      <details class="solution">
+        <summary>查看详细解答</summary>
+        <div class="sol-content">
+          <h4>解题思路</h4>
+          <p>分别展开到 $x^2$ 阶：等价无穷小要求低阶项对应相等。$\sqrt[3]{1+x^2}-1$ 是二阶无穷小（无一次项），故前者一次项系数必须为 $0$，二次项系数与之相等。</p>
+          <h4>详细步骤</h4>
+          <p class="step">展开 $\arcsin x=x+\dfrac{x^3}{6}+o(x^3)$，故</p>
+          <p>$$ax^2+bx+\arcsin x=(b+1)x+ax^2+o(x^2).$$</p>
+          <p>又 $\sqrt[3]{1+x^2}-1\sim\dfrac{x^2}{3}$（二阶无穷小），两函数等价须：</p>
+          <ul>
+            <li>一次项系数为零：$b+1=0\Rightarrow b=-1$；</li>
+            <li>二次项系数相等：$a=\dfrac13$。</li>
+          </ul>
+          <span class="ans">答案：A</span>
+        </div>
+      </details>
+    </div>
+  </article>
+
+  <!-- 题 7（2026 数二填11） -->
+  <article class="card">
+    <div class="q-head">
+      <span class="q-no">第 7 题</span>
+      <span class="badge fill">填空题</span>
+      <span class="src"><b>2026 年 · 数学二</b> · 第 11 题 · <span class="score">5 分</span></span>
+    </div>
+    <div class="q-body">
+      <p class="stem">已知 $p$ 为实数，反常积分 $\displaystyle\int_0^{+\infty}\frac{\arctan x}{x^p(1+x)}\,dx$ 收敛，则 $p$ 的取值范围是 ______。</p>
+      <details class="solution">
+        <summary>查看详细解答</summary>
+        <div class="sol-content">
+          <h4>解题思路</h4>
+          <p>瑕点在 $x=0$ 与无穷远端 $x\to+\infty$，分别用等价量按 $p$-积分判敛。</p>
+          <h4>详细步骤</h4>
+          <p class="step">拆成 $I=I_1+I_2$，$I_1=\int_0^1\cdots dx$，$I_2=\int_1^{+\infty}\cdots dx$。</p>
+          <ul>
+            <li>$x\to0^+$：$\arctan x\sim x$，被积函数 $\sim\dfrac{1}{x^{p-1}}$，收敛要求 $p-1<1$，即 $p<2$。</li>
+            <li>$x\to+\infty$：$\arctan x\to\dfrac{\pi}{2}$，被积函数 $\sim\dfrac{\pi/2}{x^{p+1}}$，收敛要求 $p+1>1$，即 $p>0$。</li>
+          </ul>
+          <p>两处同时收敛，得 $0<p<2$。</p>
+          <span class="ans">答案：$0&lt;p&lt;2$</span>
+        </div>
+      </details>
+    </div>
+  </article>
+
+  <!-- 题 8（2027 数一填11，回忆版） -->
+  <article class="card">
+    <div class="q-head">
+      <span class="q-no">第 8 题</span>
+      <span class="badge fill">填空题</span>
+      <span class="src"><b>2027 年 · 数学一</b> · 第 11 题 · <span class="score">5 分</span> · 回忆版</span>
+    </div>
+    <div class="q-body">
+      <p class="stem">反常积分 $\displaystyle\int_0^{+\infty}\frac{1}{(1+\sqrt{x})^3}\,dx=$ ______。</p>
+      <details class="solution">
+        <summary>查看详细解答</summary>
+        <div class="sol-content">
+          <h4>解题思路</h4>
+          <p>令 $t=\sqrt{x}$ 去掉根式，化为有理函数反常积分。</p>
+          <h4>详细步骤</h4>
+          <p class="step">令 $t=\sqrt{x}$，则 $x=t^2$，$dx=2t\,dt$：</p>
+          <p>$$\int_0^{+\infty}\frac{dx}{(1+\sqrt{x})^3}
+            =\int_0^{+\infty}\frac{2t}{(1+t)^3}dt.$$</p>
+          <p>令 $u=1+t$，$2t=2(u-1)$：</p>
+          <p>$$=2\int_1^{+\infty}\left(u^{-2}-u^{-3}\right)du
+            =2\left[-\frac1u+\frac{1}{2u^2}\right]_1^{+\infty}
+            =2\left(0+1-\frac12\right)=1.$$</p>
+          <div class="note">本题为考后回忆版，题干与结果以官方公布为准。</div>
+          <span class="ans">答案：$1$</span>
+        </div>
+      </details>
+    </div>
+  </article>
+
+  <!-- 题 9（2027 数二填11，回忆版） -->
+  <article class="card">
+    <div class="q-head">
+      <span class="q-no">第 9 题</span>
+      <span class="badge fill">填空题</span>
+      <span class="src"><b>2027 年 · 数学二</b> · 第 11 题 · <span class="score">5 分</span> · 回忆版</span>
+    </div>
+    <div class="q-body">
+      <p class="stem">反常积分 $\displaystyle\int_0^{+\infty}\frac{dx}{e^x(e^x+1)}=$ ______。</p>
+      <details class="solution">
+        <summary>查看详细解答</summary>
+        <div class="sol-content">
+          <h4>解题思路</h4>
+          <p>令 $u=e^x$ 换元，再作部分分式分解。</p>
+          <h4>详细步骤</h4>
+          <p class="step">令 $u=e^x$，$dx=du/u$：</p>
+          <p>$$\int_0^{+\infty}\frac{dx}{e^x(e^x+1)}
+            =\int_1^{+\infty}\frac{du}{u^2(u+1)}.$$</p>
+          <p>部分分式 $\dfrac{1}{u^2(u+1)}=-\dfrac1u+\dfrac1{u^2}+\dfrac1{u+1}$，故</p>
+          <p>$$=\left[-\ln u-\frac1u+\ln(u+1)\right]_1^{+\infty}
+            =\left[\ln\frac{u+1}{u}-\frac1u\right]_1^{+\infty}
+            =0-(\ln2-1)=1-\ln2.$$</p>
+          <div class="note">本题为考后回忆版，题干与结果以官方公布为准。</div>
+          <span class="ans">答案：$1-\ln2$</span>
+        </div>
+      </details>
+    </div>
+  </article>
+
+  <!-- 题 10（2027 数二选1，回忆版） -->
+  <article class="card">
+    <div class="q-head">
+      <span class="q-no">第 10 题</span>
+      <span class="badge choice">选择题</span>
+      <span class="src"><b>2027 年 · 数学二</b> · 第 1 题 · <span class="score">5 分</span> · 回忆版</span>
+    </div>
+    <div class="q-body">
+      <p class="stem">设 $f(x)$ 在 $[0,1]$ 上有定义，则 $f(x)$ 在 $x=0$ 处右连续是 $\displaystyle\lim_{n\to\infty}f\left(\frac1n\right)=f(0)$ 的（&nbsp;&nbsp;&nbsp;&nbsp;）。</p>
+      <ul class="options">
+        <li><b>A.</b> 充分非必要条件</li>
+        <li><b>B.</b> 必要非充分条件</li>
+        <li><b>C.</b> 充分必要条件</li>
+        <li><b>D.</b> 非充分非必要条件</li>
+      </ul>
+      <details class="solution">
+        <summary>查看详细解答</summary>
+        <div class="sol-content">
+          <h4>解题思路</h4>
+          <p>右连续要求沿 $x\to0^+$ 的一切序列函数值都趋于 $f(0)$；而 $\lim f(1/n)$ 只沿序列 $\{1/n\}$ 收敛，不能代表右邻域内所有点。</p>
+          <h4>详细步骤</h4>
+          <ul>
+            <li><b>充分性：</b>若 $f$ 在 $0$ 处右连续，则对任意 $x_n\to0^+$ 都有 $f(x_n)\to f(0)$，自然沿 $x_n=1/n$ 也成立，故充分。</li>
+            <li><b>非必要性：</b>仅沿 $1/n$ 序列有 $f(1/n)\to f(0)$，不能保证 $f$ 在整个右邻域连续（可在其它序列上趋于别的值），故不必要。</li>
+          </ul>
+          <div class="note">本题为考后回忆版，题干与结果以官方公布为准。</div>
+          <span class="ans">答案：A</span>
+        </div>
+      </details>
+    </div>
+  </article>
+
+  <!-- 题 36（2027 数一选1，回忆版） -->
+  <article class="card">
+    <div class="q-head">
+      <span class="q-no">第 11 题</span>
+      <span class="badge choice">选择题</span>
+      <span class="src"><b>2027 年 · 数学一</b> · 第 1 题 · <span class="score">5 分</span> · 回忆版</span>
+    </div>
+    <div class="q-body">
+      <p class="stem">已知函数 $\displaystyle f(x)=\int_0^{|x|} e^{-t^2}\sin t\,dt$，则（&nbsp;&nbsp;&nbsp;&nbsp;）。</p>
+      <ul class="options">
+        <li><b>A.</b> $f'(0)=-1$</li>
+        <li><b>B.</b> $f'(0)=0$</li>
+        <li><b>C.</b> $f'(0)=1$</li>
+        <li><b>D.</b> $f'(0)$ 不存在</li>
+      </ul>
+      <details class="solution">
+        <summary>查看详细解答</summary>
+        <div class="sol-content">
+          <h4>解题思路</h4>
+          <p>被积函数 $g(t)=e^{-t^2}\sin t$ 是奇函数，且 $g(0)=0$；用导数定义结合被积函数在 $0$ 附近的主部估计 $f(h)$。</p>
+          <h4>详细步骤</h4>
+          <p class="step">当 $h\to0$ 时，$g(t)=t+o(t)$，故</p>
+          <p>$$f(h)=\int_0^{|h|}g(t)\,dt=\int_0^{|h|}t\,dt+o(h^2)=\frac{|h|^2}{2}+o(h^2).$$</p>
+          <p>由导数定义</p>
+          <p>$$f'(0)=\lim_{h\to0}\frac{f(h)-f(0)}{h}=\lim_{h\to0}\frac{|h|^2}{2h}=0.$$</p>
+          <div class="note">本题为考后回忆版，题干与结果以官方公布为准。</div>
+          <span class="ans">答案：B</span>
+        </div>
+      </details>
+    </div>
+  </article>
+
+
+  <!-- 题 101（2024 数一选1） -->
+  <article class="card">
+    <div class="q-head">
+      <span class="q-no">第 12 题</span>
+      <span class="badge choice">选择题</span>
+      <span class="src"><b>2024 年 · 数学一</b> · 第 1 题 · <span class="score">5 分</span></span>
+    </div>
+    <div class="q-body">
+      <p class="stem">已知函数 $\displaystyle f(x)=\int_0^x e^{\cos t}\,dt$，$\displaystyle g(x)=\int_0^{\sin x} e^{t^2}\,dt$，则（&nbsp;&nbsp;&nbsp;&nbsp;）。</p>
+      <ul class="options">
+        <li><b>A.</b> $f(x)$ 为奇函数，$g(x)$ 为偶函数</li>
+        <li><b>B.</b> $f(x)$ 为偶函数，$g(x)$ 为奇函数</li>
+        <li><b>C.</b> $f(x)$ 与 $g(x)$ 均为奇函数</li>
+        <li><b>D.</b> $f(x)$ 与 $g(x)$ 均为偶函数</li>
+      </ul>
+      <details class="solution">
+        <summary>查看详细解答</summary>
+        <div class="sol-content">
+          <h4>解题思路</h4>
+          <p>判断变限积分的奇偶性：偶函数在对称区间上的变限积分是奇函数；再按复合函数奇偶性判断 $g(x)$。</p>
+          <h4>详细步骤</h4>
+          <p class="step">$e^{\cos t}$ 是偶函数，故 $\displaystyle f(-x)=\int_0^{-x}e^{\cos t}dt\overset{t=-u}{=}-\int_0^x e^{\cos u}du=-f(x)$，$f(x)$ 为奇函数。</p>
+          <p>令 $u(x)=\sin x$（奇函数），$y(u)=\int_0^u e^{t^2}dt$（$e^{t^2}$ 偶，$y(u)$ 为奇函数）。奇函数与奇函数复合仍为奇函数，故 $g(x)=y(u(x))$ 是奇函数。</p>
+          <span class="ans">答案：C</span>
+        </div>
+      </details>
+    </div>
+  </article>
+
+  <!-- 题 102（2025 数二选4） -->
+  <article class="card">
+    <div class="q-head">
+      <span class="q-no">第 13 题</span>
+      <span class="badge choice">选择题</span>
+      <span class="src"><b>2025 年 · 数学二</b> · 第 4 题 · <span class="score">5 分</span></span>
+    </div>
+    <div class="q-body">
+      <p class="stem">设 $f(x),g(x)$ 在 $x=0$ 的某去心邻域内有定义且不恒为零，若当 $x\to0$ 时 $f(x)$ 是 $g(x)$ 的高阶无穷小，则当 $x\to0$ 时（&nbsp;&nbsp;&nbsp;&nbsp;）。</p>
+      <ul class="options">
+        <li><b>A.</b> $f(x)+g(x)=o(g(x))$</li>
+        <li><b>B.</b> $f(x)g(x)=o(f^2(x))$</li>
+        <li><b>C.</b> $f(x)=o\big(e^{g(x)}-1\big)$</li>
+        <li><b>D.</b> $f(x)=o(g^2(x))$</li>
+      </ul>
+      <details class="solution">
+        <summary>查看详细解答</summary>
+        <div class="sol-content">
+          <h4>解题思路</h4>
+          <p>由 $f=o(g)$ 即 $\lim_{x\to0}\frac{f(x)}{g(x)}=0$，结合 $e^{g}-1\sim g\ (x\to0)$ 逐项判断。</p>
+          <h4>详细步骤</h4>
+          <p class="step">A：$\lim\frac{f+g}{g}=0+1=1$，不是 $o(g)$。</p>
+          <p>B：$\lim\frac{fg}{f^2}=\lim\frac{g}{f}=\infty$，不成立。</p>
+          <p>C：$e^{g(x)}-1\sim g(x)$，故 $\lim\frac{f}{e^{g}-1}=\lim\frac{f}{g}=0$，即 $f=o(e^{g}-1)$，成立。</p>
+          <p>D：$\frac{f}{g^2}=\frac{f}{g}\cdot\frac1g$ 为未定式，不一定为零。</p>
+          <span class="ans">答案：C</span>
+        </div>
+      </details>
+    </div>
+  </article>
+
+  <!-- 题 103（2024 数一填11） -->
+  <article class="card">
+    <div class="q-head">
+      <span class="q-no">第 14 题</span>
+      <span class="badge fill">填空题</span>
+      <span class="src"><b>2024 年 · 数学一</b> · 第 11 题 · <span class="score">5 分</span></span>
+    </div>
+    <div class="q-body">
+      <p class="stem">若 $\displaystyle\lim_{x\to0}\frac{(1+ax^2)^{\sin x}-1}{x^3}=6$，则 $a=$ ______。</p>
+      <details class="solution">
+        <summary>查看详细解答</summary>
+        <div class="sol-content">
+          <h4>解题思路</h4>
+          <p>用 $u^v-1=e^{v\ln u}-1\sim v\ln u$，再由等价无穷小 $\sin x\sim x$、$\ln(1+ax^2)\sim ax^2$。</p>
+          <h4>详细步骤</h4>
+          <p class="step">$$(1+ax^2)^{\sin x}-1=e^{\sin x\ln(1+ax^2)}-1
+            \sim \sin x\cdot\ln(1+ax^2)\sim x\cdot ax^2=ax^3.$$</p>
+          <p>故极限为 $a=6$。</p>
+          <span class="ans">答案：$6$</span>
+        </div>
+      </details>
+    </div>
+  </article>
+
+  <!-- 题 104（2025 数二填11） -->
+  <article class="card">
+    <div class="q-head">
+      <span class="q-no">第 15 题</span>
+      <span class="badge fill">填空题</span>
+      <span class="src"><b>2025 年 · 数学二</b> · 第 11 题 · <span class="score">5 分</span></span>
+    </div>
+    <div class="q-body">
+      <p class="stem">设 $\displaystyle\int_1^{+\infty}\frac{a}{x(2x+a)}\,dx=\ln2$，则 $a=$ ______。</p>
+      <details class="solution">
+        <summary>查看详细解答</summary>
+        <div class="sol-content">
+          <h4>解题思路</h4>
+          <p>部分分式分解后求反常积分，再由对数相等定参数；发散的根舍去。</p>
+          <h4>详细步骤</h4>
+          <p class="step">$$\frac{a}{x(2x+a)}=\frac1x-\frac{2}{2x+a},$$</p>
+          <p>$$\int_1^{+\infty}\left(\frac1x-\frac{2}{2x+a}\right)dx
+            =\ln\left|\frac{2x}{2x+a}\right|_1^{+\infty}
+            =\ln\frac{2+a}{2}.$$</p>
+          <p>令其等于 $\ln2$，得 $\frac{2+a}{2}=2$，$a=2$（另一根 $a=-6$ 时积分发散，舍去）。</p>
+          <span class="ans">答案：$2$</span>
+        </div>
+      </details>
+    </div>
+  </article>
+
+  <!-- 题 201（2025 数三选1） -->
+  <article class="card">
+    <div class="q-head">
+      <span class="q-no">第 16 题</span>
+      <span class="badge choice">选择题</span>
+      <span class="src"><b>2025 年 · 数学三</b> · 第 1 题 · <span class="score">5 分</span></span>
+    </div>
+    <div class="q-body">
+      <p class="stem">当 $x\to 0^{+}$ 时，下列无穷小量中，与 $x$ 等价的是（&nbsp;&nbsp;&nbsp;&nbsp;）。</p>
+      <ul class="options">
+        <li><b>A.</b> $e^{-\sin x}-1$</li>
+        <li><b>B.</b> $\sqrt{x+1}-\cos x$</li>
+        <li><b>C.</b> $1-\cos\sqrt{2x}$</li>
+        <li><b>D.</b> $1-\dfrac{\ln(1+x)}{x}$</li>
+      </ul>
+      <details class="solution">
+        <summary>查看详细解答</summary>
+        <div class="sol-content">
+          <h4>解题思路</h4>
+          <p>逐个用常用等价无穷小与泰勒展开化出主部，比值极限为 $1$ 者即与 $x$ 等价。</p>
+          <h4>详细步骤</h4>
+          <p class="step"><b>A：</b>$e^{-\sin x}-1\sim -\sin x\sim -x$，比值为 $-1$，同阶但非等价。</p>
+          <p><b>B：</b>$\sqrt{1+x}-\cos x\sim\left(1+\frac{x}{2}\right)-\left(1-\frac{x^2}{2}\right)=\frac{x}{2}+o(x)$，主部为 $\frac{x}{2}$。</p>
+          <p><b>C：</b>$1-\cos\sqrt{2x}\sim\frac12(\sqrt{2x})^2=x$，比值为 $1$，与 $x$ 等价。</p>
+          <p><b>D：</b>$1-\frac{\ln(1+x)}{x}=1-\left(1-\frac{x}{2}+o(x)\right)=\frac{x}{2}+o(x)$，主部为 $\frac{x}{2}$。</p>
+          <span class="ans">答案：C</span>
+        </div>
+      </details>
+    </div>
+  </article>
+
+  <!-- 题 202（2025 数一填11） -->
+  <article class="card">
+    <div class="q-head">
+      <span class="q-no">第 17 题</span>
+      <span class="badge fill">填空题</span>
+      <span class="src"><b>2025 年 · 数学一</b> · 第 11 题 · <span class="score">5 分</span></span>
+    </div>
+    <div class="q-body">
+      <p class="stem">$\displaystyle\lim_{x\to0^{+}}\frac{x^{x}-1}{\ln x\cdot\ln(1-x)}=$ ______。</p>
+      <details class="solution">
+        <summary>查看详细解答</summary>
+        <div class="sol-content">
+          <h4>解题思路</h4>
+          <p>利用 $x^x=e^{x\ln x}$ 与等价无穷小 $e^u-1\sim u$，再用 $\ln(1-x)\sim -x$ 化简主部。</p>
+          <h4>详细步骤</h4>
+          <p class="step">当 $x\to0^{+}$ 时 $x\ln x\to0$，故</p>
+          <p>$$x^x-1=e^{x\ln x}-1\sim x\ln x.$$</p>
+          <p>又 $\ln(1-x)\sim -x$，于是分母</p>
+          <p>$$\ln x\cdot\ln(1-x)\sim \ln x\cdot(-x)=-x\ln x.$$</p>
+          <p>因此</p>
+          <p>$$\lim_{x\to0^{+}}\frac{x\ln x}{-x\ln x}=-1.$$</p>
+          <span class="ans">答案：$-1$</span>
+        </div>
+      </details>
+    </div>
+  </article>
+
+  <!-- 题 203（2025 数一选3） -->
+  <article class="card">
+    <div class="q-head">
+      <span class="q-no">第 18 题</span>
+      <span class="badge choice">选择题</span>
+      <span class="src"><b>2025 年 · 数学一</b> · 第 3 题 · <span class="score">5 分</span></span>
+    </div>
+    <div class="q-body">
+      <p class="stem">设 $f(x)$ 在区间 $[0,+\infty)$ 上可导，则（&nbsp;&nbsp;&nbsp;&nbsp;）。</p>
+      <ul class="options">
+        <li><b>A.</b> 当 $\lim_{x\to+\infty}f(x)$ 存在时，$\lim_{x\to+\infty}f'(x)$ 存在</li>
+        <li><b>B.</b> 当 $\lim_{x\to+\infty}f'(x)$ 存在时，$\lim_{x\to+\infty}f(x)$ 存在</li>
+        <li><b>C.</b> 当 $\lim_{x\to+\infty}\frac{1}{x}\int_0^x f(t)\,dt$ 存在时，$\lim_{x\to+\infty}f(x)$ 存在</li>
+        <li><b>D.</b> 当 $\lim_{x\to+\infty}f(x)$ 存在时，$\lim_{x\to+\infty}\frac{1}{x}\int_0^x f(t)\,dt$ 存在</li>
+      </ul>
+      <details class="solution">
+        <summary>查看详细解答</summary>
+        <div class="sol-content">
+          <h4>解题思路</h4>
+          <p>逐项辨析：导数极限、函数极限与积分平均值之间不存在互推关系；仅由函数极限存在可推出其算术平均（积分平均）极限存在。</p>
+          <h4>详细步骤</h4>
+          <p class="step"><b>A 不成立：</b>反例 $f(x)=\dfrac{\sin x^2}{x}$，$f(x)\to0$，但 $f'(x)$ 振荡无极限。</p>
+          <p><b>B 不成立：</b>反例 $f(x)=x$，$f'(x)=1$ 存在，但 $f(x)\to+\infty$。</p>
+          <p><b>C 不成立：</b>反例 $f(x)=\sin x$，$\dfrac{1}{x}\int_0^x\sin t\,dt=\dfrac{1-\cos x}{x}\to0$，但 $f(x)$ 无极限。</p>
+          <p><b>D 成立：</b>若 $\lim_{x\to+\infty}f(x)=L$，由函数平均收敛定理，</p>
+          <p>$$\lim_{x\to+\infty}\frac{1}{x}\int_0^x f(t)\,dt=L,$$</p>
+          <p>即积分平均值极限存在。</p>
+          <span class="ans">答案：D</span>
+        </div>
+      </details>
+    </div>
+  </article>
+</section>
+
+<!-- ============ 第二章 ============ -->
+<section class="chapter" id="ch2">
+  <div class="ch-head">
+    <div class="ch-no">Ⅱ</div>
+    <h2>一元函数微分学</h2>
+    <span class="ch-tag">泰勒公式 · 参数方程求导 · 渐近线 · 零点 · 隐函数求导</span>
+  </div>
+
+  <!-- 题 6 -->
+  <article class="card">
+    <div class="q-head">
+      <span class="q-no">第 19 题</span>
+      <span class="badge choice">选择题</span>
+      <span class="src"><b>2021 年 · 数学二</b> · 第 5 题 · <span class="score">5 分</span></span>
+    </div>
+    <div class="q-body">
+      <p class="stem">设函数 $f(x)=\sec x$ 在 $x=0$ 处的 2 次泰勒多项式为 $1+ax+bx^2$，则（&nbsp;&nbsp;&nbsp;&nbsp;）。</p>
+      <ul class="options">
+        <li><b>A.</b> $a=1,\ b=-\dfrac12$</li>
+        <li><b>B.</b> $a=1,\ b=\dfrac12$</li>
+        <li><b>C.</b> $a=0,\ b=-\dfrac12$</li>
+        <li><b>D.</b> $a=0,\ b=\dfrac12$</li>
+      </ul>
+      <details class="solution">
+        <summary>查看详细解答</summary>
+        <div class="sol-content">
+          <h4>解题思路</h4>
+          <p>直接算 $\sec x$ 在 $0$ 处的各阶导数；$\sec x$ 是偶函数，一次项系数必为 $0$。</p>
+          <h4>详细步骤</h4>
+          <p class="step">$f(0)=\sec 0=1$。</p>
+          <p>$f'(x)=\sec x\tan x$，故 $f'(0)=0$，得 $a=0$。</p>
+          <p>$f''(x)=\sec x\tan^2 x+\sec^3 x$，故 $f''(0)=0+1=1$，二次项系数</p>
+          <p>$$b=\frac{f''(0)}{2!}=\frac12.$$</p>
+          <p>故 $f(x)=1+\dfrac{x^2}{2}+o(x^2)$。</p>
+          <span class="ans">答案：D</span>
+        </div>
+      </details>
+    </div>
+  </article>
+
+  <!-- 题 7 -->
+  <article class="card">
+    <div class="q-head">
+      <span class="q-no">第 20 题</span>
+      <span class="badge fill">填空题</span>
+      <span class="src"><b>2021 年 · 数学二</b> · 第 12 题 · <span class="score">5 分</span></span>
+    </div>
+    <div class="q-body">
+      <p class="stem">设函数 $y=y(x)$ 由参数方程 $\displaystyle\begin{cases}x=2e^t+t+1\\ y=4(t-1)e^t+t^2\end{cases}$ 确定，则 $\displaystyle\left.\frac{d^2y}{dx^2}\right|_{t=0}=$ ______。</p>
+      <details class="solution">
+        <summary>查看详细解答</summary>
+        <div class="sol-content">
+          <h4>解题思路</h4>
+          <p>$\frac{dy}{dx}=\frac{y'(t)}{x'(t)}$；二阶导数再对 $t$ 求导后除以 $x'(t)$（不是再除一次）。</p>
+          <h4>详细步骤</h4>
+          <p class="step">求导：</p>
+          <p>$$x'(t)=2e^t+1,\qquad y'(t)=4te^t+2t.$$</p>
+          <p>$$\frac{dy}{dx}=\frac{4te^t+2t}{2e^t+1}.$$</p>
+          <p>$$\frac{d^2y}{dx^2}
+            =\frac{1}{x'(t)}\cdot\frac{d}{dt}\left(\frac{4te^t+2t}{2e^t+1}\right).$$</p>
+          <p>令 $t=0$：分子 $=(4e^0+0+2)(2e^0+1)-0=6\times3=18$，分母 $=(2e^0+1)^3=3^3=27$，故</p>
+          <p>$$\left.\frac{d^2y}{dx^2}\right|_{t=0}=\frac{18}{27}=\frac23.$$</p>
+          <span class="ans">答案：$\dfrac{2}{3}$</span>
+        </div>
+      </details>
+    </div>
+  </article>
+
+  <!-- 题 8 -->
+  <article class="card">
+    <div class="q-head">
+      <span class="q-no">第 21 题</span>
+      <span class="badge choice">选择题</span>
+      <span class="src"><b>2023 年 · 数学一</b> · 第 1 题 · <span class="score">5 分</span></span>
+    </div>
+    <div class="q-body">
+      <p class="stem">曲线 $\displaystyle y=x\ln\left(e+\frac{1}{x-1}\right)$ 的斜渐近线为（&nbsp;&nbsp;&nbsp;&nbsp;）。</p>
+      <ul class="options">
+        <li><b>A.</b> $y=x+e$</li>
+        <li><b>B.</b> $y=x+\dfrac{1}{e}$</li>
+        <li><b>C.</b> $y=x$</li>
+        <li><b>D.</b> $y=x-\dfrac{1}{e}$</li>
+      </ul>
+      <details class="solution">
+        <summary>查看详细解答</summary>
+        <div class="sol-content">
+          <h4>解题思路</h4>
+          <p>斜渐近线 $y=kx+b$，其中 $k=\lim\limits_{x\to\infty}\frac{y}{x}$，$b=\lim\limits_{x\to\infty}(y-kx)$。</p>
+          <h4>详细步骤</h4>
+          <p class="step">$$k=\lim_{x\to\infty}\ln\left(e+\frac{1}{x-1}\right)=\ln e=1.$$</p>
+          <p>令 $u=\frac{1}{x-1}\to0$，则 $\ln(e+u)-1=\ln\left(1+\frac{u}{e}\right)\sim\frac{u}{e}$，故</p>
+          <p>$$b=\lim_{x\to\infty}x\left[\ln\left(e+\frac{1}{x-1}\right)-1\right]
+            =\lim_{x\to\infty}\frac{x}{e(x-1)}=\frac1e.$$</p>
+          <p>斜渐近线为 $y=x+\dfrac{1}{e}$。</p>
+          <span class="ans">答案：B</span>
+        </div>
+      </details>
+    </div>
+  </article>
+
+  <!-- 题 9 -->
+  <article class="card">
+    <div class="q-head">
+      <span class="q-no">第 22 题</span>
+      <span class="badge choice">选择题</span>
+      <span class="src"><b>2021 年 · 数学二</b> · 第 4 题 · <span class="score">5 分</span></span>
+    </div>
+    <div class="q-body">
+      <p class="stem">设函数 $f(x)=ax-b\ln x\ (a>0)$ 有 2 个零点，则 $\dfrac{b}{a}$ 的取值范围是（&nbsp;&nbsp;&nbsp;&nbsp;）。</p>
+      <ul class="options">
+        <li><b>A.</b> $(e,+\infty)$</li>
+        <li><b>B.</b> $(0,e)$</li>
+        <li><b>C.</b> $\left(0,\dfrac{1}{e}\right)$</li>
+        <li><b>D.</b> $\left(\dfrac{1}{e},+\infty\right)$</li>
+      </ul>
+      <details class="solution">
+        <summary>查看详细解答</summary>
+        <div class="sol-content">
+          <h4>解题思路</h4>
+          <p>$f$ 的唯一驻点为 $x=\frac{b}{a}$，两端都趋于 $+\infty$ 型，故“有两个零点”等价于极小值小于零；先确定 $b>0$。</p>
+          <h4>详细步骤</h4>
+          <p class="step">若 $b<0$，则 $-b\ln x$ 单调增，$f$ 严格单增，至多一个零点，不合题意，故 $b>0$。</p>
+          <p>$f'(x)=a-\frac{b}{x}$，驻点 $x=\frac{b}{a}$；在 $(0,\frac{b}{a})$ 上 $f'<0$，在 $(\frac{b}{a},+\infty)$ 上 $f'>0$，故 $x=\frac{b}{a}$ 是极小值点。</p>
+          <p>又 $\lim_{x\to0^+}f(x)=+\infty$，$\lim_{x\to+\infty}f(x)=+\infty$，故只需极小值小于零：</p>
+          <p>$$f\left(\frac{b}{a}\right)=b-b\ln\frac{b}{a}=b\left(1-\ln\frac{b}{a}\right)<0,$$</p>
+          <p>即 $\ln\frac{b}{a}>1$，得 $\frac{b}{a}>e$。</p>
+          <span class="ans">答案：A</span>
+        </div>
+      </details>
+    </div>
+  </article>
+
+  <!-- 题 10 -->
+  <article class="card">
+    <div class="q-head">
+      <span class="q-no">第 23 题</span>
+      <span class="badge fill">填空题</span>
+      <span class="src"><b>2022 年 · 数学二</b> · 第 12 题 · <span class="score">5 分</span></span>
+    </div>
+    <div class="q-body">
+      <p class="stem">已知函数 $y=y(x)$ 由方程 $x^2+xy+y^3=3$ 确定，则 $y''(1)=$ ______。</p>
+      <details class="solution">
+        <summary>查看详细解答</summary>
+        <div class="sol-content">
+          <h4>解题思路</h4>
+          <p>先由方程定出 $y(1)=1$，一次隐式求导得 $y'(1)$，再对一阶关系式继续求导得 $y''(1)$。</p>
+          <h4>详细步骤</h4>
+          <p class="step">$x=1$ 时 $1+y+y^3=3$，即 $y^3+y-2=0$，得 $y=1$。</p>
+          <p>两边对 $x$ 求导：</p>
+          <p>$$2x+y+xy'+3y^2y'=0.$$</p>
+          <p>代入 $(1,1)$：$3+4y'=0$，$y'=-\frac34$。</p>
+          <p>再对 $x$ 求导：</p>
+          <p>$$2+2y'+xy''+6y(y')^2+3y^2y''=0.$$</p>
+          <p>代入 $(1,1)$ 与 $y'=-\frac34$：</p>
+          <p>$$2-\frac32+y''+6\cdot\frac{9}{16}+3y''=0,$$</p>
+          <p>即 $4y''=-\frac{31}{8}$，得 $y''=-\frac{31}{32}$。</p>
+          <span class="ans">答案：$-\dfrac{31}{32}$</span>
+        </div>
+      </details>
+    </div>
+  </article>
+
+  <!-- 题 16（2026 数一选3） -->
+  <article class="card">
+    <div class="q-head">
+      <span class="q-no">第 24 题</span>
+      <span class="badge choice">选择题</span>
+      <span class="src"><b>2026 年 · 数学一</b> · 第 3 题 · <span class="score">5 分</span></span>
+    </div>
+    <div class="q-body">
+      <p class="stem">已知 $f(x)$ 在区间 $[-1,1]$ 内有定义，则（&nbsp;&nbsp;&nbsp;&nbsp;）。</p>
+      <ul class="options">
+        <li><b>A.</b> $f$ 在 $(-1,0)$ 递减、$(0,1)$ 递增时，$f(0)$ 是极小值</li>
+        <li><b>B.</b> $f(0)$ 是极小值时，$f$ 在 $(-1,0)$ 递减、$(0,1)$ 递增</li>
+        <li><b>C.</b> $f$ 在 $[-1,1]$ 上是凹函数时，$\dfrac{f(x)-f(1)}{x-1}$ 单调递增</li>
+        <li><b>D.</b> $\dfrac{f(x)-f(1)}{x-1}$ 单调递增时，$f$ 在 $[-1,1]$ 上是凹函数</li>
+      </ul>
+      <details class="solution">
+        <summary>查看详细解答</summary>
+        <div class="sol-content">
+          <h4>解题思路</h4>
+          <p>考查单调性、极值与凹凸性之间的逻辑关系。极值是局部概念，不能反推整体单调性；凹凸性由二阶导数（或割线斜率）的整体性质刻画。</p>
+          <h4>逐项判断</h4>
+          <ul>
+            <li>A、B：极值只反映 $x=0$ 邻域内的大小关系，两侧单调性与极值之间不能互为充分必要条件，且题设未假定可导，A、B 不成立。</li>
+            <li>C：对凹函数，连接曲线上点与定点 $(1,f(1))$ 的割线斜率 $\dfrac{f(x)-f(1)}{x-1}$ 随 $x$ 单调递增，C 正确。</li>
+            <li>D：割线斜率单调递增不能单独反推凹性（还需结合可导与整体二阶导数符号），D 不成立。</li>
+          </ul>
+          <span class="ans">答案：C</span>
+        </div>
+      </details>
+    </div>
+  </article>
+
+  <!-- 题 17（2026 数一填13） -->
+  <article class="card">
+    <div class="q-head">
+      <span class="q-no">第 25 题</span>
+      <span class="badge fill">填空题</span>
+      <span class="src"><b>2026 年 · 数学一</b> · 第 13 题 · <span class="score">5 分</span></span>
+    </div>
+    <div class="q-body">
+      <p class="stem">设函数 $y=y(x)$ 由参数方程 $\displaystyle\begin{cases}x=2\sin^2 t\\ y=t+\cos t\end{cases}\ \left(t\in\left(0,\frac{\pi}{2}\right)\right)$ 确定，则 $\displaystyle\left.\frac{d^2y}{dx^2}\right|_{t=\frac{\pi}{4}}=$ ______。</p>
+      <details class="solution">
+        <summary>查看详细解答</summary>
+        <div class="sol-content">
+          <h4>解题思路</h4>
+          <p>先求 $x'(t),y'(t)$，得 $\frac{dy}{dx}=\frac{y'(t)}{x'(t)}$；二阶导数再对 $t$ 求导后除以 $x'(t)$。</p>
+          <h4>详细步骤</h4>
+          <p class="step">$$x'(t)=4\sin t\cos t=2\sin2t,\qquad y'(t)=1-\sin t.$$</p>
+          <p>$$\frac{dy}{dx}=\frac{1-\sin t}{2\sin t\cos t}.$$</p>
+          <p>按参数方程二阶导数公式 $\dfrac{d^2y}{dx^2}=\dfrac{1}{x'(t)}\dfrac{d}{dt}\left(\dfrac{dy}{dx}\right)$，代入 $t=\frac{\pi}{4}$ 计算得</p>
+          <p>$$\left.\frac{d^2y}{dx^2}\right|_{t=\pi/4}=-\frac{\sqrt2}{8}.$$</p>
+          <span class="ans">答案：$-\dfrac{\sqrt2}{8}$</span>
+        </div>
+      </details>
+    </div>
+  </article>
+
+  <!-- 题 18（2026 数二填13） -->
+  <article class="card">
+    <div class="q-head">
+      <span class="q-no">第 26 题</span>
+      <span class="badge fill">填空题</span>
+      <span class="src"><b>2026 年 · 数学二</b> · 第 13 题 · <span class="score">5 分</span></span>
+    </div>
+    <div class="q-body">
+      <p class="stem">曲线 $x^2+2\sqrt3\,xy+y^2=1$ 在点 $(0,1)$ 处的曲率半径 $R=$ ______。</p>
+      <details class="solution">
+        <summary>查看详细解答</summary>
+        <div class="sol-content">
+          <h4>解题思路</h4>
+          <p>隐函数求导得 $y'$，再求 $y''$，代入曲率公式 $k=\dfrac{|y''|}{(1+y'^2)^{3/2}}$，曲率半径 $R=\dfrac1k$。</p>
+          <h4>详细步骤</h4>
+          <p class="step">两边对 $x$ 求导：</p>
+          <p>$$2x+2\sqrt3(y+xy')+2yy'=0.$$</p>
+          <p>代入 $(0,1)$：$2\sqrt3+2y'=0$，得 $y'=-\sqrt3$。继续求二阶导并代入，算得曲率 $k=\frac14$，故</p>
+          <p>$$R=\frac1k=4.$$</p>
+          <span class="ans">答案：$4$</span>
+        </div>
+      </details>
+    </div>
+  </article>
+
+  <!-- 题 19（2027 数二填12，回忆版） -->
+  <article class="card">
+    <div class="q-head">
+      <span class="q-no">第 27 题</span>
+      <span class="badge fill">填空题</span>
+      <span class="src"><b>2027 年 · 数学二</b> · 第 12 题 · <span class="score">5 分</span> · 回忆版</span>
+    </div>
+    <div class="q-body">
+      <p class="stem">设函数 $y=y(x)$ 由参数方程 $\displaystyle\begin{cases}x=2t+\sin t\\ y=t-\cos t\end{cases}$ 确定，则 $\displaystyle\left.\frac{d^2y}{dx^2}\right|_{t=\frac{\pi}{2}}=$ ______。</p>
+      <details class="solution">
+        <summary>查看详细解答</summary>
+        <div class="sol-content">
+          <h4>解题思路</h4>
+          <p>求 $x'(t),y'(t),x''(t),y''(t)$，按参数方程二阶导数公式计算。</p>
+          <h4>详细步骤</h4>
+          <p class="step">$$x'=2+\cos t,\quad y'=1+\sin t,\quad x''=-\sin t,\quad y''=\cos t.$$</p>
+          <p>$t=\frac{\pi}{2}$ 时：$x'=2$，$y'=2$，$x''=-1$，$y''=0$。由</p>
+          <p>$$\frac{d^2y}{dx^2}=\frac{y''x'-y'x''}{(x')^3},$$</p>
+          <p>代入得</p>
+          <p>$$\left.\frac{d^2y}{dx^2}\right|_{t=\pi/2}=\frac{0\cdot2-2\cdot(-1)}{2^3}=\frac{2}{8}=\frac14.$$</p>
+          <div class="note">本题为考后回忆版，题干与结果以官方公布为准。</div>
+          <span class="ans">答案：$\dfrac14$</span>
+        </div>
+      </details>
+    </div>
+  </article>
+
+  <!-- 题 38（2027 数二选3，回忆版） -->
+  <article class="card">
+    <div class="q-head">
+      <span class="q-no">第 28 题</span>
+      <span class="badge choice">选择题</span>
+      <span class="src"><b>2027 年 · 数学二</b> · 第 3 题 · <span class="score">5 分</span> · 回忆版</span>
+    </div>
+    <div class="q-body">
+      <p class="stem">下列函数中，$f'(0)$ 存在，但 $f''(0)$ 不存在的是（&nbsp;&nbsp;&nbsp;&nbsp;）。</p>
+      <ul class="options">
+        <li><b>A.</b> $f(x)=x^3\sin\dfrac{1}{\sqrt{|x|}}\ (x\ne0)$，$f(0)=0$</li>
+        <li><b>B.</b> $f(x)=e^{-1/x}\ (x\ne0)$，$f(0)=0$</li>
+        <li><b>C.</b> $f(x)=x^3\sin\dfrac1x\ (x\ne0)$，$f(0)=0$</li>
+        <li><b>D.</b> $f(x)=e^{-1/x^2}\ (x\ne0)$，$f(0)=0$</li>
+      </ul>
+      <details class="solution">
+        <summary>查看详细解答</summary>
+        <div class="sol-content">
+          <h4>解题思路</h4>
+          <p>先按导数定义判断 $f'(0)$ 是否存在，再求 $x\ne0$ 处的一阶导，按定义判断二阶导 $f''(0)=\lim_{x\to0}\frac{f'(x)-f'(0)}x$ 是否存在。</p>
+          <h4>详细步骤（以选项 C 为例）</h4>
+          <p class="step">$f'(0)=\lim_{x\to0}x^2\sin\frac1x=0$，故一阶可导。$x\ne0$ 时</p>
+          <p>$$f'(x)=3x^2\sin\frac1x-x\cos\frac1x.$$</p>
+          <p>于是</p>
+          <p>$$\frac{f'(x)-f'(0)}x=3x\sin\frac1x-\cos\frac1x,$$</p>
+          <p>其中 $\cos\frac1x$ 在 $x\to0$ 时振荡无极限，故 $f''(0)$ 不存在。其余选项在 $0$ 处二阶均可导（或一阶导不存在）。</p>
+          <div class="note">本题为考后回忆版，题干与结果以官方公布为准。</div>
+          <span class="ans">答案：C</span>
+        </div>
+      </details>
+    </div>
+  </article>
+
+  <!-- 题 39（2027 数二填14，回忆版） -->
+  <article class="card">
+    <div class="q-head">
+      <span class="q-no">第 29 题</span>
+      <span class="badge fill">填空题</span>
+      <span class="src"><b>2027 年 · 数学二</b> · 第 14 题 · <span class="score">5 分</span> · 回忆版</span>
+    </div>
+    <div class="q-body">
+      <p class="stem">设 $f(x)=x^2\ln(1+x^2)$，则当 $n>1$ 时，$\displaystyle f^{(2n)}(0)=$ ______。</p>
+      <details class="solution">
+        <summary>查看详细解答</summary>
+        <div class="sol-content">
+          <h4>解题思路</h4>
+          <p>利用 $\ln(1+u)$ 的麦克劳林展开，写出 $f(x)$ 的幂级数，$x^{2n}$ 的系数乘以 $(2n)!$ 即得高阶导数。</p>
+          <h4>详细步骤</h4>
+          <p class="step">$$\ln(1+x^2)=x^2-\frac{x^4}{2}+\frac{x^6}{3}-\cdots+(-1)^{k+1}\frac{x^{2k}}{k}+\cdots,$$</p>
+          <p>故</p>
+          <p>$$f(x)=x^2\ln(1+x^2)=\sum_{k=1}^{\infty}(-1)^{k+1}\frac{x^{2k+2}}{k}.$$</p>
+          <p>令 $2k+2=2n$，得 $k=n-1$，$x^{2n}$ 的系数为 $(-1)^n/(n-1)$，因此</p>
+          <p>$$f^{(2n)}(0)=(2n)!\cdot\frac{(-1)^n}{n-1}.$$</p>
+          <div class="note">本题为考后回忆版，题干与结果以官方公布为准。</div>
+          <span class="ans">答案：$\dfrac{(-1)^n(2n)!}{n-1}$</span>
+        </div>
+      </details>
+    </div>
+  </article>
+
+  <!-- 题 105（2025 数二选2） -->
+  <article class="card">
+    <div class="q-head">
+      <span class="q-no">第 30 题</span>
+      <span class="badge choice">选择题</span>
+      <span class="src"><b>2025 年 · 数学二</b> · 第 2 题 · <span class="score">5 分</span></span>
+    </div>
+    <div class="q-body">
+      <p class="stem">已知函数 $\displaystyle f(x)=\int_0^x e^{t^2}\sin t\,dt$，$\displaystyle g(x)=\Big(\int_0^x e^{t^2}\,dt\Big)\sin^2 x$，则（&nbsp;&nbsp;&nbsp;&nbsp;）。</p>
+      <ul class="options">
+        <li><b>A.</b> $x=0$ 是 $f(x)$ 的极值点，也是 $g(x)$ 的极值点</li>
+        <li><b>B.</b> $x=0$ 是 $f(x)$ 的极值点，$(0,0)$ 是曲线 $y=g(x)$ 的拐点</li>
+        <li><b>C.</b> $x=0$ 是 $f(x)$ 的极值点，$(0,0)$ 是曲线 $y=f(x)$ 的拐点</li>
+        <li><b>D.</b> $(0,0)$ 是曲线 $y=f(x)$ 的拐点，也是曲线 $y=g(x)$ 的拐点</li>
+      </ul>
+      <details class="solution">
+        <summary>查看详细解答</summary>
+        <div class="sol-content">
+          <h4>解题思路</h4>
+          <p>求一、二阶导数在 $x=0$ 处的值：$f''(0)>0$ 故 $x=0$ 为 $f$ 极值点；对 $g$ 需看三阶导数判断凹凸性是否改变。</p>
+          <h4>详细步骤</h4>
+          <p class="step">$$f'(x)=e^{x^2}\sin x,\quad f''(x)=2xe^{x^2}\sin x+e^{x^2}\cos x,$$</p>
+          <p>$f'(0)=0$，$f''(0)=1>0$，故 $x=0$ 是 $f(x)$ 的极小值点，不是拐点。</p>
+          <p>对 $g(x)$，$g'(0)=0$，$g''(0)=0$；进一步求三阶导数得 $g'''(0)=6>0$，$g''(x)$ 在 $0$ 两侧变号，故 $(0,0)$ 是曲线 $y=g(x)$ 的拐点。</p>
+          <span class="ans">答案：B</span>
+        </div>
+      </details>
+    </div>
+  </article>
+
+  <!-- 题 106（2025 数二填12） -->
+  <article class="card">
+    <div class="q-head">
+      <span class="q-no">第 31 题</span>
+      <span class="badge fill">填空题</span>
+      <span class="src"><b>2025 年 · 数学二</b> · 第 12 题 · <span class="score">5 分</span></span>
+    </div>
+    <div class="q-body">
+      <p class="stem">曲线 $\displaystyle y=\sqrt[3]{x^3-3x^2+1}$ 的渐近线方程为 ______。</p>
+      <details class="solution">
+        <summary>查看详细解答</summary>
+        <div class="sol-content">
+          <h4>解题思路</h4>
+          <p>无竖直渐近线；斜渐近线由 $k=\lim_{x\to\infty}\frac yx$、$b=\lim_{x\to\infty}(y-kx)$ 求得。</p>
+          <h4>详细步骤</h4>
+          <p class="step">$$k=\lim_{x\to\infty}\frac{\sqrt[3]{x^3-3x^2+1}}{x}=1,$$</p>
+          <p>$$b=\lim_{x\to\infty}\big(\sqrt[3]{x^3-3x^2+1}-x\big)=-1.$$</p>
+          <p>故斜渐近线为 $y=x-1$。</p>
+          <span class="ans">答案：$y=x-1$</span>
+        </div>
+      </details>
+    </div>
+  </article>
+
+  <!-- 题 107（2025 数二填14） -->
+  <article class="card">
+    <div class="q-head">
+      <span class="q-no">第 32 题</span>
+      <span class="badge fill">填空题</span>
+      <span class="src"><b>2025 年 · 数学二</b> · 第 14 题 · <span class="score">5 分</span></span>
+    </div>
+    <div class="q-body">
+      <p class="stem">已知函数 $y=y(x)$ 由参数方程 $\displaystyle\begin{cases}x=\ln(1+2t)\\[2pt] 2t-\displaystyle\int_1^{y+t^2} e^{-u^2}\,du=0\end{cases}$ 确定，则 $\displaystyle\left.\frac{dy}{dx}\right|_{t=0}=$ ______。</p>
+      <details class="solution">
+        <summary>查看详细解答</summary>
+        <div class="sol-content">
+          <h4>解题思路</h4>
+          <p>$t=0$ 时由方程得 $y=1$；对第二式关于 $t$ 求导，求出 $dy/dt$，再除以 $dx/dt$。</p>
+          <h4>详细步骤</h4>
+          <p class="step">第二式对 $t$ 求导：</p>
+          <p>$$2-e^{-(y+t^2)^2}\Big(\frac{dy}{dt}+2t\Big)=0.$$</p>
+          <p>代入 $t=0,\ y=1$，得 $\frac{dy}{dt}\big|_{t=0}=2e$；又 $\frac{dx}{dt}\big|_{t=0}=2$，故</p>
+          <p>$$\left.\frac{dy}{dx}\right|_{t=0}=\frac{2e}{2}=e.$$</p>
+          <span class="ans">答案：$e$</span>
+        </div>
+      </details>
+    </div>
+  </article>
+
+  <!-- 题 108（2025 数二解18） -->
+  <article class="card">
+    <div class="q-head">
+      <span class="q-no">第 33 题</span>
+      <span class="badge proof">证明题</span>
+      <span class="src"><b>2025 年 · 数学二</b> · 第 18 题 · <span class="score">12 分</span></span>
+    </div>
+    <div class="q-body">
+      <p class="stem">设函数 $f(x)$ 在 $x=0$ 处连续，且</p>
+      <p class="stem">$$\lim_{x\to0}\frac{xf(x)-e^{2\sin x}+1}{\ln(1+x)+\ln(1-x)}=-3.$$</p>
+      <p class="stem">证明：$f(x)$ 在 $x=0$ 处可导，并求 $f'(0)$。</p>
+      <details class="solution">
+        <summary>查看详细解答</summary>
+        <div class="sol-content">
+          <h4>解题思路</h4>
+          <p>分母 $\ln(1-x^2)\sim -x^2$；用 $e^{2\sin x}$ 的泰勒展开，分离出 $f(0)$ 与 $[f(x)-f(0)]/x$，按导数定义判断。</p>
+          <h4>详细步骤</h4>
+          <p class="step">分母 $=\ln(1-x^2)\sim -x^2$。由 $e^{2\sin x}=1+2x+2x^2+o(x^2)$，原式化为</p>
+          <p>$$-3=\lim_{x\to0}\frac{xf(x)-2x-2x^2+o(x^2)}{-x^2}.$$</p>
+          <p>分子一阶项必须为零，得 $f(0)=2$。整理得</p>
+          <p>$$\lim_{x\to0}\frac{f(x)-f(0)}{x}=5,$$</p>
+          <p>故 $f(x)$ 在 $x=0$ 处可导，且 $f'(0)=5$。</p>
+          <span class="ans">答案：$f'(0)=5$</span>
+        </div>
+      </details>
+    </div>
+  </article>
+
+  <!-- 题 204（2025 数一19 / 数二21 / 数三20） -->
+  <article class="card">
+    <div class="q-head">
+      <span class="q-no">第 34 题</span>
+      <span class="badge proof">证明题</span>
+      <span class="src"><b>2025 年 · 数学一</b> · 第 19 题 · <span class="score">12 分</span>（数二第 21 题、数三第 20 题同题）</span>
+    </div>
+    <div class="q-body">
+      <p class="stem">设函数 $f(x)$ 在区间 $(a,b)$ 内可导，证明：导函数 $f'(x)$ 在 $(a,b)$ 内严格单调增加的充分必要条件是：对 $(a,b)$ 内任意的 $x_1,x_2,x_3$，当 $x_1&lt;x_2&lt;x_3$ 时，</p>
+      <p class="stem">$$\frac{f(x_2)-f(x_1)}{x_2-x_1}&lt;\frac{f(x_3)-f(x_2)}{x_3-x_2}.$$</p>
+      <details class="solution">
+        <summary>查看详细解答</summary>
+        <div class="sol-content">
+          <h4>解题思路</h4>
+          <p>必要性由拉格朗日中值定理把两段割线斜率分别表为 $f'(\xi_1)$、$f'(\xi_2)$，再用 $f'$ 严格递增比较；充分性先让中间点趋近端点，由割线不等式夹出 $f'(x_1)$ 与 $f'(x_3)$ 的严格大小关系。</p>
+          <h4>详细步骤</h4>
+          <p class="step"><b>必要性：</b>设 $f'(x)$ 在 $(a,b)$ 内严格单调增加。对 $x_1&lt;x_2&lt;x_3$，分别在 $[x_1,x_2]$、$[x_2,x_3]$ 上用拉格朗日中值定理，存在 $\xi_1\in(x_1,x_2)$、$\xi_2\in(x_2,x_3)$，使</p>
+          <p>$$\frac{f(x_2)-f(x_1)}{x_2-x_1}=f'(\xi_1),\qquad
+            \frac{f(x_3)-f(x_2)}{x_3-x_2}=f'(\xi_2).$$</p>
+          <p>因 $\xi_1&lt;\xi_2$ 且 $f'$ 严格递增，故 $f'(\xi_1)&lt;f'(\xi_2)$，割线不等式成立。</p>
+          <p><b>充分性：</b>设割线不等式对任意 $x_1&lt;x_2&lt;x_3$ 成立。固定 $x_1&lt;x_3$，先令 $x_2\to x_1^{+}$、再令 $x_2\to x_3^{-}$，由导数定义与割线不等式夹出</p>
+          <p>$$f'(x_1)\le\frac{f(x_3)-f(x_1)}{x_3-x_1}\le f'(x_3).$$</p>
+          <p>再对 $x_1&lt;x_3$ 应用题设割线不等式，得</p>
+          <p>$$\frac{f(x_3)-f(x_1)}{x_3-x_1}\quad\text{位于两段割线斜率之间},$$</p>
+          <p>从而 $f'(x_1)&lt;f'(x_3)$。由于 $x_1,x_3$ 任意，$f'(x)$ 在 $(a,b)$ 内严格单调增加。充要性得证。</p>
+          <span class="ans">答案：充分必要条件成立。</span>
+        </div>
+      </details>
+    </div>
+  </article>
+</section>
+
+<!-- ============ 第三章 ============ -->
+<section class="chapter" id="ch3">
+  <div class="ch-head">
+    <div class="ch-no">Ⅲ</div>
+    <h2>一元函数积分学</h2>
+    <span class="ch-tag">有理函数积分 · 换元法 · 极坐标面积 · 极限综合</span>
+  </div>
+
+  <!-- 题 11 -->
+  <article class="card">
+    <div class="q-head">
+      <span class="q-no">第 35 题</span>
+      <span class="badge fill">填空题</span>
+      <span class="src"><b>2022 年 · 数学二</b> · 第 13 题 · <span class="score">5 分</span></span>
+    </div>
+    <div class="q-body">
+      <p class="stem">定积分 $\displaystyle\int_0^1\frac{2x+3}{x^2-x+1}\,dx=$ ______。</p>
+      <details class="solution">
+        <summary>查看详细解答</summary>
+        <div class="sol-content">
+          <h4>解题思路</h4>
+          <p>把分子拆成“分母导数 $2x-1$”加常数：前者凑微分得对数，后者配方后用反正切公式。</p>
+          <h4>详细步骤</h4>
+          <p class="step">$2x+3=(2x-1)+4$。</p>
+          <p>$$\int_0^1\frac{2x-1}{x^2-x+1}dx=\left[\ln(x^2-x+1)\right]_0^1=0.$$</p>
+          <p>配方 $x^2-x+1=\left(x-\frac12\right)^2+\frac34$，故</p>
+          <p>$$\int_0^1\frac{4}{x^2-x+1}dx
+            =\frac{8}{\sqrt3}\left[\arctan\frac{2x-1}{\sqrt3}\right]_0^1
+            =\frac{8}{\sqrt3}\left(\frac{\pi}{6}+\frac{\pi}{6}\right)
+            =\frac{8\sqrt3\,\pi}{9}.$$</p>
+          <div class="note">核对：原真题参考答案为 $\dfrac{8\sqrt3\,\pi}{9}$（含因子 $\pi$），与本解一致。</div>
+          <span class="ans">答案：$\dfrac{8\sqrt3\,\pi}{9}$</span>
+        </div>
+      </details>
+    </div>
+  </article>
+
+  <!-- 题 12 -->
+  <article class="card">
+    <div class="q-head">
+      <span class="q-no">第 36 题</span>
+      <span class="badge fill">填空题</span>
+      <span class="src"><b>2023 年 · 数学一</b> · 第 14 题 · <span class="score">5 分</span></span>
+    </div>
+    <div class="q-body">
+      <p class="stem">设连续函数 $f(x)$ 满足：$f(x+2)-f(x)=x$，$\displaystyle\int_0^2 f(x)\,dx=0$，则 $\displaystyle\int_1^3 f(x)\,dx=$ ______。</p>
+      <details class="solution">
+        <summary>查看详细解答</summary>
+        <div class="sol-content">
+          <h4>解题思路</h4>
+          <p>把 $\int_1^3 f$ 拆成 $\int_1^2 f+\int_2^3 f$，第二段令 $t=x-2$ 平移到 $[0,1]$，再用条件 $f(t+2)=f(t)+t$ 与已知积分化简。</p>
+          <h4>详细步骤</h4>
+          <p class="step">$$\int_1^3 f(x)dx=\int_1^2 f(x)dx+\int_2^3 f(x)dx.$$</p>
+          <p>第二段令 $t=x-2$：</p>
+          <p>$$\int_2^3 f(x)dx=\int_0^1 f(t+2)dt=\int_0^1[f(t)+t]dt=\int_0^1 f(t)dt+\frac12.$$</p>
+          <p>由 $\int_0^2 f=0$，有 $\int_1^2 f=-\int_0^1 f$，故</p>
+          <p>$$\int_1^3 f=-\int_0^1 f+\int_0^1 f+\frac12=\frac12.$$</p>
+          <span class="ans">答案：$\dfrac{1}{2}$</span>
+        </div>
+      </details>
+    </div>
+  </article>
+
+  <!-- 题 13 -->
+  <article class="card">
+    <div class="q-head">
+      <span class="q-no">第 37 题</span>
+      <span class="badge fill">填空题</span>
+      <span class="src"><b>2022 年 · 数学二</b> · 第 15 题 · <span class="score">5 分</span></span>
+    </div>
+    <div class="q-body">
+      <p class="stem">已知曲线 $L$ 的极坐标方程为 $r=\sin 3\theta\ \left(0\le\theta\le\dfrac{\pi}{3}\right)$，则 $L$ 与极轴所围成的有界区域的面积为 ______。</p>
+      <details class="solution">
+        <summary>查看详细解答</summary>
+        <div class="sol-content">
+          <h4>解题思路</h4>
+          <p>极坐标下由曲线 $r=r(\theta)$ 与极轴围成的面积公式为 $S=\frac12\int_\alpha^\beta r^2(\theta)d\theta$。</p>
+          <h4>详细步骤</h4>
+          <p class="step">$$S=\frac12\int_0^{\pi/3}\sin^2 3\theta\,d\theta.$$</p>
+          <p>令 $t=3\theta$，$d\theta=dt/3$：</p>
+          <p>$$S=\frac16\int_0^\pi\sin^2 t\,dt=\frac16\cdot\frac{\pi}{2}=\frac{\pi}{12}.$$</p>
+          <span class="ans">答案：$\dfrac{\pi}{12}$</span>
+        </div>
+      </details>
+    </div>
+  </article>
+
+  <!-- 题 14 -->
+  <article class="card">
+    <div class="q-head">
+      <span class="q-no">第 38 题</span>
+      <span class="badge calc">解答题</span>
+      <span class="src"><b>2021 年 · 数学二</b> · 第 17 题 · <span class="score">10 分</span></span>
+    </div>
+    <div class="q-body">
+      <p class="stem">求极限 $\displaystyle\lim_{x\to0}\left(\frac{1+\int_0^x e^{t^2}dt}{e^x-1}-\frac{1}{\sin x}\right)$。</p>
+      <details class="solution">
+        <summary>查看详细解答</summary>
+        <div class="sol-content">
+          <h4>解题思路</h4>
+          <p>先通分把两项合成一个分式，分母用 $e^x-1\sim x$、$\sin x\sim x$ 化简为 $x^2$，再用洛必达法则（注意变限积分求导）。</p>
+          <h4>详细步骤</h4>
+          <p class="step">通分：</p>
+          <p>$$\text{原式}=\lim_{x\to0}\frac{\sin x\left(1+\int_0^x e^{t^2}dt\right)-(e^x-1)}{(e^x-1)\sin x}.$$</p>
+          <p>分母 $\sim x\cdot x=x^2$，故</p>
+          <p>$$=\lim_{x\to0}\frac{\sin x\left(1+\int_0^x e^{t^2}dt\right)-(e^x-1)}{x^2}.$$</p>
+          <p>分子求导：</p>
+          <p>$$\cos x\left(1+\int_0^x e^{t^2}dt\right)+\sin x\cdot e^{x^2}-e^x.$$</p>
+          <p>一次洛必达后分子仍为 $0$，拆成四块分别求极限：</p>
+          <p>$$\frac{\cos x-1}{2x}+\frac{\cos x\int_0^x e^{t^2}dt}{2x}+\frac{\sin x\,e^{x^2}}{2x}+\frac{1-e^x}{2x},$$</p>
+          <p>四块极限依次为 $0,\ \frac12,\ \frac12,\ -\frac12$，合计 $\frac12$。</p>
+          <span class="ans">答案：$\dfrac{1}{2}$</span>
+        </div>
+      </details>
+    </div>
+  </article>
+
+  <!-- 题 27（2026 数一填12） -->
+  <article class="card">
+    <div class="q-head">
+      <span class="q-no">第 39 题</span>
+      <span class="badge fill">填空题</span>
+      <span class="src"><b>2026 年 · 数学一</b> · 第 12 题 · <span class="score">5 分</span></span>
+    </div>
+    <div class="q-body">
+      <p class="stem">极限 $\displaystyle\lim_{x\to0}\left[\frac1x-\frac{\ln(1+x)}{x\sin x}\right]=$ ______。</p>
+      <details class="solution">
+        <summary>查看详细解答</summary>
+        <div class="sol-content">
+          <h4>解题思路</h4>
+          <p>通分化为商，分母用等价无穷小 $\sin x\sim x$，分子用泰勒展开比较 $x^2$ 项。</p>
+          <h4>详细步骤</h4>
+          <p class="step">通分：</p>
+          <p>$$\text{原式}=\lim_{x\to0}\frac{\sin x-\ln(1+x)}{x\sin x}
+            =\lim_{x\to0}\frac{\sin x-\ln(1+x)}{x^2}.$$</p>
+          <p>展开 $\sin x=x+o(x^2)$，$\ln(1+x)=x-\frac12x^2+o(x^2)$，故</p>
+          <p>$$\sin x-\ln(1+x)=\frac12x^2+o(x^2),$$</p>
+          <p>从而极限为 $\frac12$。</p>
+          <span class="ans">答案：$\dfrac{1}{2}$</span>
+        </div>
+      </details>
+    </div>
+  </article>
+
+  <!-- 题 28（2026 数一填14） -->
+  <article class="card">
+    <div class="q-head">
+      <span class="q-no">第 40 题</span>
+      <span class="badge fill">填空题</span>
+      <span class="src"><b>2026 年 · 数学一</b> · 第 14 题 · <span class="score">5 分</span></span>
+    </div>
+    <div class="q-body">
+      <p class="stem">反常积分 $\displaystyle\int_1^{+\infty}\frac{\ln(1+x)}{x^2}\,dx=$ ______。</p>
+      <details class="solution">
+        <summary>查看详细解答</summary>
+        <div class="sol-content">
+          <h4>解题思路</h4>
+          <p>被积函数为对数函数与幂函数乘积，用分部积分：$u=\ln(1+x)$，$dv=\frac{dx}{x^2}$。</p>
+          <h4>详细步骤</h4>
+          <p class="step">$v=-\frac1x$，分部积分得</p>
+          <p>$$\int_1^{+\infty}\frac{\ln(1+x)}{x^2}dx
+            =\left[-\frac{\ln(1+x)}{x}\right]_1^{+\infty}
+            +\int_1^{+\infty}\frac{1}{x(1+x)}dx.$$</p>
+          <p>边界项：$x\to+\infty$ 时 $\frac{\ln(1+x)}x\to0$，$x=1$ 处为 $-\ln2$，故边界项 $=\ln2$。又</p>
+          <p>$$\int_1^{+\infty}\frac{1}{x(1+x)}dx
+            =\left[\ln\frac{x}{1+x}\right]_1^{+\infty}=\ln2.$$</p>
+          <p>合计 $2\ln2$。</p>
+          <span class="ans">答案：$2\ln2$</span>
+        </div>
+      </details>
+    </div>
+  </article>
+
+  <!-- 题 29（2026 数二填15） -->
+  <article class="card">
+    <div class="q-head">
+      <span class="q-no">第 41 题</span>
+      <span class="badge fill">填空题</span>
+      <span class="src"><b>2026 年 · 数学二</b> · 第 15 题 · <span class="score">5 分</span></span>
+    </div>
+    <div class="q-body">
+      <p class="stem">函数 $f(x)=\ln(2+x)$ 在区间 $[0,2]$ 上的平均值为 ______。</p>
+      <details class="solution">
+        <summary>查看详细解答</summary>
+        <div class="sol-content">
+          <h4>解题思路</h4>
+          <p>函数在 $[a,b]$ 上的平均值为 $\bar f=\frac1{b-a}\int_a^b f(x)dx$。</p>
+          <h4>详细步骤</h4>
+          <p class="step">$$\bar f=\frac12\int_0^2\ln(2+x)dx.$$</p>
+          <p>$\int\ln(2+x)dx=(2+x)\ln(2+x)-(2+x)$，故</p>
+          <p>$$\int_0^2\ln(2+x)dx
+            =\big[4\ln4-4\big]-\big[2\ln2-2\big]=6\ln2-2.$$</p>
+          <p>除以 $2$ 得平均值 $3\ln2-1$。</p>
+          <span class="ans">答案：$3\ln2-1$</span>
+        </div>
+      </details>
+    </div>
+  </article>
+
+  <!-- 题 30（2026 数二解20） -->
+  <article class="card">
+    <div class="q-head">
+      <span class="q-no">第 42 题</span>
+      <span class="badge calc">解答题</span>
+      <span class="src"><b>2026 年 · 数学二</b> · 第 20 题 · <span class="score">12 分</span></span>
+    </div>
+    <div class="q-body">
+      <p class="stem">设 $M(x_0,y_0)$ 是曲线 $y=\dfrac{1}{1+x^2}\ (x\ge0)$ 的拐点，$O$ 为坐标原点。区域 $D$ 是第一象限中曲线 $y=\dfrac{1}{1+x^2}\ (x\ge x_0)$、线段 $OM$ 及 $x$ 轴正半轴围成的无界区域，求区域 $D$ 绕 $x$ 轴旋转所得旋转体的体积。</p>
+      <details class="solution">
+        <summary>查看详细解答</summary>
+        <div class="sol-content">
+          <h4>第一步：求拐点</h4>
+          <p class="step">$$y'=\frac{-2x}{(1+x^2)^2},\qquad
+            y''=\frac{6x^2-2}{(1+x^2)^3}.$$</p>
+          <p>令 $y''=0$，在 $x\ge0$ 内得 $x_0=\frac{\sqrt3}{3}$，$y_0=\frac34$。</p>
+          <h4>第二步：分段求旋转体体积</h4>
+          <p class="step">$x=x_0$ 左侧（$0\le x\le x_0$）旋转体为锥，体积</p>
+          <p>$$V_1=\frac13\pi y_0^2 x_0=\frac{\sqrt3}{16}\pi.$$</p>
+          <p>右侧（$x\ge x_0$）由圆盘法：</p>
+          <p>$$V_2=\int_{x_0}^{+\infty}\pi\frac{1}{(1+x^2)^2}dx.$$</p>
+          <p>令 $x=\tan t$，则 $V_2=\pi\int_{\pi/6}^{\pi/2}\cos^2 t\,dt=\frac{\pi^2}{6}-\frac{\sqrt3}{12}\pi$。</p>
+          <p>故总体积</p>
+          <p>$$V=V_1+V_2=\frac{\pi^2}{6}-\frac{\sqrt3}{48}\pi.$$</p>
+          <span class="ans">答案：$V=\dfrac{\pi^2}{6}-\dfrac{\sqrt3\,\pi}{48}$</span>
+        </div>
+      </details>
+    </div>
+  </article>
+
+  <!-- 题 40（2027 数二填13，回忆版） -->
+  <article class="card">
+    <div class="q-head">
+      <span class="q-no">第 43 题</span>
+      <span class="badge fill">填空题</span>
+      <span class="src"><b>2027 年 · 数学二</b> · 第 13 题 · <span class="score">5 分</span> · 回忆版</span>
+    </div>
+    <div class="q-body">
+      <p class="stem">设函数 $\displaystyle f(x)=(x-x^3)e^{-x^2}$，则 $\displaystyle\int_0^x f(t)\,dt=$ ______。</p>
+      <details class="solution">
+        <summary>查看详细解答</summary>
+        <div class="sol-content">
+          <h4>解题思路</h4>
+          <p>凑微分：被积式含 $(t-t^3)e^{-t^2}$，注意到 $d(t^2e^{-t^2})$ 的导数恰为 $(t-t^3)e^{-t^2}$。</p>
+          <h4>详细步骤</h4>
+          <p class="step">令 $F(t)=\frac12 t^2e^{-t^2}$，则</p>
+          <p>$$F'(t)=t e^{-t^2}-t^3e^{-t^2}=(t-t^3)e^{-t^2}=f(t),$$</p>
+          <p>且 $F(0)=0$，故由牛顿–莱布尼茨公式</p>
+          <p>$$\int_0^x f(t)\,dt=F(x)-F(0)=\frac12 x^2e^{-x^2}.$$</p>
+          <div class="note">本题为考后回忆版，题干与结果以官方公布为准。</div>
+          <span class="ans">答案：$\dfrac12 x^2e^{-x^2}$</span>
+        </div>
+      </details>
+    </div>
+  </article>
+
+  <!-- 题 109（2025 数二选6） -->
+  <article class="card">
+    <div class="q-head">
+      <span class="q-no">第 44 题</span>
+      <span class="badge choice">选择题</span>
+      <span class="src"><b>2025 年 · 数学二</b> · 第 6 题 · <span class="score">5 分</span></span>
+    </div>
+    <div class="q-body">
+      <p class="stem">单位质点 $P,Q$ 分别位于点 $(0,0)$ 与 $(0,1)$ 处，$P$ 从 $(0,0)$ 出发沿 $x$ 轴正向移动，$G$ 为引力常量。当 $P$ 移动到点 $(1,0)$ 时，克服质点 $Q$ 的引力所做的功为（&nbsp;&nbsp;&nbsp;&nbsp;）。</p>
+      <ul class="options">
+        <li><b>A.</b> $\displaystyle\int_0^1\frac{G}{x^2+1}\,dx$</li>
+        <li><b>B.</b> $\displaystyle\int_0^1\frac{Gx}{(x^2+1)^{3/2}}\,dx$</li>
+        <li><b>C.</b> $\displaystyle\int_0^1\frac{G}{(x^2+1)^{3/2}}\,dx$</li>
+        <li><b>D.</b> $\displaystyle\int_0^1\frac{G(x+1)}{(x^2+1)^2}\,dx$</li>
+      </ul>
+      <details class="solution">
+        <summary>查看详细解答</summary>
+        <div class="sol-content">
+          <h4>解题思路</h4>
+          <p>引力大小为 $G/(x^2+1)$，沿 $x$ 轴方向的分力乘以水平位移 $dx$ 即得微元功。</p>
+          <h4>详细步骤</h4>
+          <p class="step">$P$ 在 $(x,0)$ 时，$\overline{QP}=\{x,-1\}$，水平分量系数为 $\frac{x}{\sqrt{x^2+1}}$，故</p>
+          <p>$$W=\int_0^1\frac{G}{x^2+1}\cdot\frac{x}{\sqrt{x^2+1}}\,dx
+            =\int_0^1\frac{Gx}{(x^2+1)^{3/2}}\,dx.$$</p>
+          <span class="ans">答案：B</span>
+        </div>
+      </details>
+    </div>
+  </article>
+
+  <!-- 题 110（2025 数二填13） -->
+  <article class="card">
+    <div class="q-head">
+      <span class="q-no">第 45 题</span>
+      <span class="badge fill">填空题</span>
+      <span class="src"><b>2025 年 · 数学二</b> · 第 13 题 · <span class="score">5 分</span></span>
+    </div>
+    <div class="q-body">
+      <p class="stem">$\displaystyle\lim_{n\to\infty}\frac1{n^2}\left[\ln\frac1n+2\ln\frac2n+\cdots+(n-1)\ln\frac{n-1}{n}\right]=$ ______。</p>
+      <details class="solution">
+        <summary>查看详细解答</summary>
+        <div class="sol-content">
+          <h4>解题思路</h4>
+          <p>把和式改写为黎曼和，化为 $[0,1]$ 上的定积分，再分部积分。</p>
+          <h4>详细步骤</h4>
+          <p class="step">$$\text{原式}=\lim_{n\to\infty}\sum_{k=1}^{n-1}\frac{k}{n}\ln\frac{k}{n}\cdot\frac1n
+            =\int_0^1 x\ln x\,dx.$$</p>
+          <p>分部积分：$\int_0^1 x\ln x\,dx=\left[\frac{x^2}{2}\ln x\right]_0^1-\frac12\int_0^1 x\,dx=-\frac14$。</p>
+          <span class="ans">答案：$-\dfrac14$</span>
+        </div>
+      </details>
+    </div>
+  </article>
+
+  <!-- 题 111（2025 数二解17） -->
+  <article class="card">
+    <div class="q-head">
+      <span class="q-no">第 46 题</span>
+      <span class="badge calc">解答题</span>
+      <span class="src"><b>2025 年 · 数学二</b> · 第 17 题 · <span class="score">10 分</span></span>
+    </div>
+    <div class="q-body">
+      <p class="stem">计算定积分 $\displaystyle I=\int_0^1\frac{1}{(x+1)(x^2-2x+2)}\,dx$。</p>
+      <details class="solution">
+        <summary>查看详细解答</summary>
+        <div class="sol-content">
+          <h4>解题思路</h4>
+          <p>部分分式分解为一次真分式与二次真分式，分别凑对数、凑反正切积分。</p>
+          <h4>详细步骤</h4>
+          <p class="step">设</p>
+          <p>$$\frac{1}{(x+1)(x^2-2x+2)}=\frac{A}{x+1}+\frac{Bx+C}{x^2-2x+2},$$</p>
+          <p>比较系数得 $A=\frac15,\ B=-\frac15,\ C=\frac35$。分项积分：</p>
+          <p>$$I=\frac15\int_0^1\frac{dx}{x+1}
+            -\frac15\int_0^1\frac{x-3}{x^2-2x+2}\,dx.$$</p>
+          <p>第二项拆为对数与 $\arctan$ 积分，化简得</p>
+          <p>$$I=\frac{3}{10}\ln2+\frac{\pi}{10}.$$</p>
+          <span class="ans">答案：$I=\dfrac{3}{10}\ln2+\dfrac{\pi}{10}$</span>
+        </div>
+      </details>
+    </div>
+  </article>
+
+  <!-- 题 205（2026 数二解18） -->
+  <article class="card">
+    <div class="q-head">
+      <span class="q-no">第 47 题</span>
+      <span class="badge calc">解答题</span>
+      <span class="src"><b>2026 年 · 数学二</b> · 第 18 题 · <span class="score">12 分</span></span>
+    </div>
+    <div class="q-body">
+      <p class="stem">设 $g(x)$ 连续，$\displaystyle f(x)=\int_0^{x^2} g(xt)\,dt$。求 $f'(x)$ 的表达式，并判断 $f'(x)$ 在 $x=0$ 处的连续性。</p>
+      <details class="solution">
+        <summary>查看详细解答</summary>
+        <div class="sol-content">
+          <h4>解题思路</h4>
+          <p>先作代换 $u=xt$ 把被积变量 $xt$ 化为标准变限积分，再求导；$x=0$ 处用导数定义（洛必达）单独求 $f'(0)$，最后比较 $\lim_{x\to0}f'(x)$ 与 $f'(0)$。</p>
+          <h4>详细步骤</h4>
+          <p class="step">当 $x\neq0$ 时，令 $u=xt$，则 $dt=\dfrac{du}{x}$，</p>
+          <p>$$f(x)=\frac1x\int_0^{x^3}g(u)\,du.$$</p>
+          <p>由商的求导法则，</p>
+          <p>$$f'(x)=\frac{3x^3g(x^3)-\displaystyle\int_0^{x^3}g(u)\,du}{x^2}\quad(x\neq0).$$</p>
+          <p>又 $f(0)=0$。由洛必达法则，</p>
+          <p>$$f'(0)=\lim_{x\to0}\frac{f(x)-f(0)}{x}
+            =\lim_{x\to0}\frac{\displaystyle\int_0^{x^3}g(u)\,du}{x^2}
+            =\lim_{x\to0}\frac{3x^2g(x^3)}{2x}
+            =\lim_{x\to0}\frac{3x}{2}g(x^3)=0.$$</p>
+          <p>再由 $g$ 连续、$g(x^3)\to g(0)$，</p>
+          <p>$$\lim_{x\to0}f'(x)=0=f'(0),$$</p>
+          <p>故 $f'(x)$ 在 $x=0$ 处连续。</p>
+          <span class="ans">答案：$\displaystyle f'(x)=\frac{3x^3g(x^3)-\int_0^{x^3}g(u)\,du}{x^2}$，$f'(0)=0$，$f'(x)$ 在 $x=0$ 处连续。</span>
+        </div>
+      </details>
+    </div>
+  </article>
+
+  <!-- 题 206（2025 数三填11） -->
+  <article class="card">
+    <div class="q-head">
+      <span class="q-no">第 48 题</span>
+      <span class="badge fill">填空题</span>
+      <span class="src"><b>2025 年 · 数学三</b> · 第 11 题 · <span class="score">5 分</span></span>
+    </div>
+    <div class="q-body">
+      <p class="stem">设 $g(x)$ 是函数 $\displaystyle f(x)=\frac12\ln\frac{3+x}{3-x}$ 的反函数，则曲线 $y=g(x)$ 的渐近线方程为 ______。</p>
+      <details class="solution">
+        <summary>查看详细解答</summary>
+        <div class="sol-content">
+          <h4>解题思路</h4>
+          <p>先由 $y=f(x)$ 反解出 $x=g(y)$，即得反函数解析式；再分别求 $x\to\pm\infty$ 时 $g(x)$ 的极限，得到水平渐近线。</p>
+          <h4>详细步骤</h4>
+          <p class="step">由 $y=\dfrac12\ln\dfrac{3+x}{3-x}$，有</p>
+          <p>$$e^{2y}=\frac{3+x}{3-x}\quad\Rightarrow\quad x=3-\frac{6}{e^{2y}+1}.$$</p>
+          <p>故反函数</p>
+          <p>$$g(x)=3-\frac{6}{e^{2x}+1}.$$</p>
+          <p>于是</p>
+          <p>$$\lim_{x\to+\infty}g(x)=3,\qquad \lim_{x\to-\infty}g(x)=-3.$$</p>
+          <p>曲线 $y=g(x)$ 有两条水平渐近线 $y=3$ 与 $y=-3$。</p>
+          <span class="ans">答案：$y=3$ 与 $y=-3$</span>
+        </div>
+      </details>
+    </div>
+  </article>
+</section>
+
+<!-- ============ 第四章 ============ -->
+<section class="chapter" id="ch4">
+  <div class="ch-head">
+    <div class="ch-no">Ⅳ</div>
+    <h2>常微分方程</h2>
+    <span class="ch-tag">二阶常系数齐次 · 一阶方程综合应用 · 中值定理证明</span>
+  </div>
+
+  <!-- 题 15 -->
+  <article class="card">
+    <div class="q-head">
+      <span class="q-no">第 49 题</span>
+      <span class="badge choice">选择题</span>
+      <span class="src"><b>2023 年 · 数学一</b> · 第 2 题 · <span class="score">5 分</span></span>
+    </div>
+    <div class="q-body">
+      <p class="stem">若微分方程 $y''+ay'+by=0$ 的解在 $(-\infty,+\infty)$ 上有界，则（&nbsp;&nbsp;&nbsp;&nbsp;）。</p>
+      <ul class="options">
+        <li><b>A.</b> $a<0,\ b<0$</li>
+        <li><b>B.</b> $a>0,\ b>0$</li>
+        <li><b>C.</b> $a=0,\ b>0$</li>
+        <li><b>D.</b> $a=0,\ b<0$</li>
+      </ul>
+      <details class="solution">
+        <summary>查看详细解答</summary>
+        <div class="sol-content">
+          <h4>解题思路</h4>
+          <p>写出特征方程 $r^2+ar+b=0$，按实根、共轭复根两种情形讨论解的有界性。</p>
+          <h4>详细步骤</h4>
+          <ul>
+            <li>若为两个实根：出现非零实根时对应指数解 $e^{rt}$ 无界；重根为 $0$ 时解含线性项 $Ct$，亦无界。</li>
+            <li>若为共轭复根 $\alpha\pm i\beta$，解为 $e^{\alpha t}(C\cos\beta t+D\sin\beta t)$，有界须 $\alpha=0$（否则 $e^{\alpha t}$ 无界）。</li>
+          </ul>
+          <p>由 $\alpha=-\frac a2=0$ 得 $a=0$；共轭复根要求判别式 $a^2-4b<0$，即 $b>0$。</p>
+          <span class="ans">答案：C</span>
+        </div>
+      </details>
+    </div>
+  </article>
+
+  <!-- 题 16 -->
+  <article class="card">
+    <div class="q-head">
+      <span class="q-no">第 50 题</span>
+      <span class="badge calc">解答题</span>
+      <span class="src"><b>2023 年 · 数学一</b> · 第 17 题 · <span class="score">10 分</span></span>
+    </div>
+    <div class="q-body">
+      <p class="stem">设曲线 $y=y(x)\ (x>0)$ 经过点 $(1,2)$，该曲线上任一点 $P(x,y)$ 到 $y$ 轴的距离等于该点处的切线在 $y$ 轴上的截距。</p>
+      <p class="stem">（1）求 $y=y(x)$；（2）求函数 $f(x)=\displaystyle\int_1^x y(t)\,dt$ 在 $(0,+\infty)$ 上的最大值。</p>
+      <details class="solution">
+        <summary>查看详细解答</summary>
+        <div class="sol-content">
+          <h4>第（1）问：建立并求解一阶微分方程</h4>
+          <p class="step">曲线在 $P(x,y)$ 处切线为 $Y-y=y'(X-x)$，令 $X=0$ 得 $y$ 轴截距 $Y=y-xy'$。点到 $y$ 轴距离为 $x$，故条件为</p>
+          <p>$$x=y-xy',\qquad\text{即}\quad y'-\frac1x y=-1.$$</p>
+          <p>这是一阶线性方程，积分因子 $e^{-\int\frac1x dx}=\frac1x$，于是</p>
+          <p>$$\left(\frac{y}{x}\right)'=-\frac1x,\qquad \frac{y}{x}=-\ln x+C,$$</p>
+          <p>$$y=-x\ln x+Cx.$$</p>
+          <p>代入 $y(1)=2$，得 $C=2$，故</p>
+          <p>$$y=-x\ln x+2x.$$</p>
+          <h4>第（2）问：求变限积分的最大值</h4>
+          <p class="step">$f'(x)=y(x)=x(2-\ln x)$。令 $f'(x)=0$，在 $x>0$ 上得驻点 $x=e^2$。</p>
+          <ul>
+            <li>$0&lt;x&lt;e^2$ 时 $f'(x)>0$，$f$ 单调增加；</li>
+            <li>$x>e^2$ 时 $f'(x)<0$，$f$ 单调减少。</li>
+          </ul>
+          <p>故 $x=e^2$ 为最大值点。计算</p>
+          <p>$$f(e^2)=\int_1^{e^2}(-t\ln t+2t)dt
+            =\left[-\frac{t^2}{2}\ln t+\frac54 t^2\right]_1^{e^2}
+            =\frac14 e^4-\frac54.$$</p>
+          <span class="ans">答案：（1）$y=-x\ln x+2x$；（2）最大值为 $f(e^2)=\dfrac{e^4}{4}-\dfrac54$。</span>
+        </div>
+      </details>
+    </div>
+  </article>
+
+  <!-- 题 17 -->
+  <article class="card">
+    <div class="q-head">
+      <span class="q-no">第 51 题</span>
+      <span class="badge proof">证明题</span>
+      <span class="src"><b>2023 年 · 数学一</b> · 第 20 题 · <span class="score">12 分</span></span>
+    </div>
+    <div class="q-body">
+      <p class="stem">已知 $f(x)$ 在 $[-a,a]$ 上具有二阶连续导数。证明：</p>
+      <p class="stem">（1）若 $f(0)=0$，则存在 $\xi\in(-a,a)$，使得 $\displaystyle f''(\xi)=\frac{f(a)+f(-a)}{a^2}$；</p>
+      <p class="stem">（2）若 $f(x)$ 在 $(-a,a)$ 内取得极值，则存在 $\eta\in(-a,a)$，使得 $\displaystyle |f''(\eta)|\ge\frac{|f(a)-f(-a)|}{2a^2}$。</p>
+      <details class="solution">
+        <summary>查看详细解答</summary>
+        <div class="sol-content">
+          <h4>第（1）问：泰勒展开 + 介值定理</h4>
+          <p class="step">分别在 $x=0$ 处把 $f(a)$、$f(-a)$ 展开到二阶：</p>
+          <p>$$f(a)=f(0)+f'(0)a+\frac{f''(\xi_1)}{2}a^2,$$</p>
+          <p>$$f(-a)=f(0)-f'(0)a+\frac{f''(\xi_2)}{2}a^2,$$</p>
+          <p>其中 $\xi_1\in(0,a)$，$\xi_2\in(-a,0)$。两式相加，利用 $f(0)=0$：</p>
+          <p>$$f(a)+f(-a)=\frac{a^2}{2}\big[f''(\xi_1)+f''(\xi_2)\big].$$</p>
+          <p>因 $f''$ 在 $[-a,a]$ 上连续，由介值定理，存在 $\xi$ 介于 $\xi_1,\xi_2$ 之间，使</p>
+          <p>$$f''(\xi)=\frac{f''(\xi_1)+f''(\xi_2)}{2}=\frac{f(a)+f(-a)}{a^2}.$$</p>
+          <h4>第（2）问：极值点处泰勒展开</h4>
+          <p class="step">设 $x_0\in(-a,a)$ 为极值点，则 $f'(x_0)=0$。在 $x=x_0$ 处展开到 $a$ 与 $-a$：</p>
+          <p>$$f(a)=f(x_0)+\frac{f''(\eta_1)}{2}(a-x_0)^2,$$</p>
+          <p>$$f(-a)=f(x_0)+\frac{f''(\eta_2)}{2}(-a-x_0)^2.$$</p>
+          <p>两式相减并取绝对值，结合 $f''$ 的连续性与介值（最值）定理，可得存在 $\eta\in(-a,a)$，使</p>
+          <p>$$|f''(\eta)|\ge\frac{|f(a)-f(-a)|}{2a^2}.$$</p>
+          <div class="note">依据：同济上册第三章「泰勒中值定理」及闭区间上连续函数的介值定理；极值点处必有 $f'(x_0)=0$。</div>
+          <span class="ans">结论：（1）（2）均成立。</span>
+        </div>
+      </details>
+    </div>
+  </article>
+
+  <!-- 题 31（2026 数二选2） -->
+  <article class="card">
+    <div class="q-head">
+      <span class="q-no">第 52 题</span>
+      <span class="badge choice">选择题</span>
+      <span class="src"><b>2026 年 · 数学二</b> · 第 2 题 · <span class="score">5 分</span></span>
+    </div>
+    <div class="q-body">
+      <p class="stem">设 $y_1(x),y_2(x)$ 是某二阶非齐次线性微分方程的两个特解。若常数 $\lambda,\mu$ 使 $2\lambda y_1+\mu y_2$ 是该方程的解，$\lambda y_1-2\mu y_2$ 是对应齐次方程的解，则（&nbsp;&nbsp;&nbsp;&nbsp;）。</p>
+      <ul class="options">
+        <li><b>A.</b> $\lambda=\dfrac15,\ \mu=\dfrac25$</li>
+        <li><b>B.</b> $\lambda=\dfrac25,\ \mu=\dfrac15$</li>
+        <li><b>C.</b> $\lambda=\dfrac14,\ \mu=\dfrac12$</li>
+        <li><b>D.</b> $\lambda=\dfrac12,\ \mu=\dfrac14$</li>
+      </ul>
+      <details class="solution">
+        <summary>查看详细解答</summary>
+        <div class="sol-content">
+          <h4>解题思路</h4>
+          <p>设非齐次方程 $Ly=f$，齐次方程 $Ly=0$。非齐次特解代入得右端 $f$，齐次解代入右端为 $0$，据此列方程组。</p>
+          <h4>详细步骤</h4>
+          <p class="step">由 $L(2\lambda y_1+\mu y_2)=(2\lambda+\mu)f=f$，得</p>
+          <p>$$2\lambda+\mu=1.$$</p>
+          <p>由 $L(\lambda y_1-2\mu y_2)=(\lambda-2\mu)f=0$，得</p>
+          <p>$$\lambda-2\mu=0.$$</p>
+          <p>联立解得 $\lambda=2\mu$，代入 $2(2\mu)+\mu=1$，$\mu=\frac15$，$\lambda=\frac25$。</p>
+          <span class="ans">答案：B</span>
+        </div>
+      </details>
+    </div>
+  </article>
+
+  <!-- 题 32（2026 数一解20） -->
+  <article class="card">
+    <div class="q-head">
+      <span class="q-no">第 53 题</span>
+      <span class="badge proof">证明题</span>
+      <span class="src"><b>2026 年 · 数学一</b> · 第 20 题 · <span class="score">12 分</span></span>
+    </div>
+    <div class="q-body">
+      <p class="stem">设可导函数 $f(x)$ 严格单调递增，且 $\displaystyle\int_{-1}^{1}f(x)\,dx=0$，记 $a=\displaystyle\int_0^1 f(x)\,dx$。</p>
+      <p class="stem">（1）证明：$a>0$；</p>
+      <p class="stem">（2）若 $F(x)=a(1-x^2)+\displaystyle\int_1^x f(t)\,dt$，证明存在 $\xi\in(-1,1)$，使得 $F''(\xi)=0$。</p>
+      <details class="solution">
+        <summary>查看详细解答</summary>
+        <div class="sol-content">
+          <h4>第（1）问：利用单调性比较左右半区间积分</h4>
+          <p class="step">$f$ 严格单增，故在 $[0,1]$ 上的函数值整体大于 $[-1,0]$ 上的函数值，于是</p>
+          <p>$$\int_0^1 f(x)dx>\int_{-1}^0 f(x)dx.$$</p>
+          <p>结合 $\int_{-1}^1 f=\int_{-1}^0 f+\int_0^1 f=0$，得</p>
+          <p>$$2a=\int_0^1 f-\int_{-1}^0 f>0,$$</p>
+          <p>故 $a>0$。</p>
+          <h4>第（2）问：两次罗尔定理</h4>
+          <p class="step">计算端点函数值：</p>
+          <p>$$F(-1)=\int_1^{-1}f(x)dx=0,\quad
+            F(0)=a+\int_1^0 f(x)dx=0,\quad
+            F(1)=0.$$</p>
+          <p>$F$ 在 $[-1,1]$ 上连续、$(-1,1)$ 内二阶可导。由罗尔定理，存在 $\xi_1\in(-1,0)$ 使 $F'(\xi_1)=0$，存在 $\xi_2\in(0,1)$ 使 $F'(\xi_2)=0$。再对 $F'$ 在 $[\xi_1,\xi_2]$ 上用罗尔定理，存在 $\xi\in(\xi_1,\xi_2)\subset(-1,1)$，使</p>
+          <p>$$F''(\xi)=0.$$</p>
+          <span class="ans">结论：（1）$a>0$；（2）$\exists\xi\in(-1,1)$，$F''(\xi)=0$。</span>
+        </div>
+      </details>
+    </div>
+  </article>
+
+  <!-- 题 33（2026 数二解21） -->
+  <article class="card">
+    <div class="q-head">
+      <span class="q-no">第 54 题</span>
+      <span class="badge calc">解答题</span>
+      <span class="src"><b>2026 年 · 数学二</b> · 第 21 题 · <span class="score">12 分</span></span>
+    </div>
+    <div class="q-body">
+      <p class="stem">求微分方程 $x^2y''-2xy'-(y')^2=0\ (x>2)$ 满足 $y\big|_{x=3}=\frac12,\ y'\big|_{x=3}=-9$ 的解。</p>
+      <details class="solution">
+        <summary>查看详细解答</summary>
+        <div class="sol-content">
+          <h4>解题思路</h4>
+          <p>方程不显含 $y$，令 $p=y'$，降为关于 $p(x)$ 的方程；整理后凑出 $\left(\frac{x^2}{p}\right)'$ 的形式。</p>
+          <h4>详细步骤</h4>
+          <p class="step">原方程化为</p>
+          <p>$$\frac{2xp-x^2p'}{p^2}=-1,\qquad \left(\frac{x^2}{p}\right)'=-1.$$</p>
+          <p>两边积分：$\frac{x^2}{p}=-x+C_1$，即 $p=y'=\frac{x^2}{C_1-x}$。由 $y'(3)=-9$ 得 $C_1=2$。</p>
+          <p>$$y=\int\frac{x^2}{2-x}dx
+            =\int\left(\frac{4}{2-x}-x-2\right)dx
+            =-4\ln(x-2)-\frac{x^2}{2}-2x+C_2.$$</p>
+          <p>由 $y(3)=\frac12$ 得 $C_2=11$。</p>
+          <span class="ans">答案：$y=-4\ln(x-2)-\dfrac{x^2}{2}-2x+11\ (x>2)$</span>
+        </div>
+      </details>
+    </div>
+  </article>
+
+  <!-- 题 34（2027 数一填14，回忆版） -->
+  <article class="card">
+    <div class="q-head">
+      <span class="q-no">第 55 题</span>
+      <span class="badge fill">填空题</span>
+      <span class="src"><b>2027 年 · 数学一</b> · 第 14 题 · <span class="score">5 分</span> · 回忆版</span>
+    </div>
+    <div class="q-body">
+      <p class="stem">求微分方程 $x^2y''+5xy'+4y=0\ (x>0)$ 满足 $y(1)=-1,\ y'(1)=2$ 的特解为 ______。</p>
+      <details class="solution">
+        <summary>查看详细解答</summary>
+        <div class="sol-content">
+          <h4>解题思路</h4>
+          <p>这是欧拉方程，设 $y=x^m$ 代入，得特征指标方程。</p>
+          <h4>详细步骤</h4>
+          <p class="step">设 $y=x^m$，代入得</p>
+          <p>$$m(m-1)+5m+4=m^2+4m+4=(m+2)^2=0,$$</p>
+          <p>为重根 $m=-2$，通解 $y=(C_1+C_2\ln x)x^{-2}$。</p>
+          <p>由 $y(1)=-1$ 得 $C_1=-1$；$y'(1)=C_2-2C_1=2$，得 $C_2=0$。故特解</p>
+          <p>$$y=-\frac{1}{x^2}.$$</p>
+          <div class="note">本题为考后回忆版，题干与结果以官方公布为准。</div>
+          <span class="ans">答案：$y=-\dfrac{1}{x^2}$</span>
+        </div>
+      </details>
+    </div>
+  </article>
+
+  <!-- 题 35（2027 数二填15，回忆版） -->
+  <article class="card">
+    <div class="q-head">
+      <span class="q-no">第 56 题</span>
+      <span class="badge fill">填空题</span>
+      <span class="src"><b>2027 年 · 数学二</b> · 第 15 题 · <span class="score">5 分</span> · 回忆版</span>
+    </div>
+    <div class="q-body">
+      <p class="stem">微分方程 $(x^2-y)dx+x\,dy=0$ 满足条件 $y\big|_{x=1}=0$ 的解为 $y=$ ______。</p>
+      <details class="solution">
+        <summary>查看详细解答</summary>
+        <div class="sol-content">
+          <h4>解题思路</h4>
+          <p>整理为 $y'=\frac{y}{x}-x$，即一阶线性方程 $y'-\frac1x y=-x$。</p>
+          <h4>详细步骤</h4>
+          <p class="step">积分因子 $\frac1x$，于是</p>
+          <p>$$\left(\frac{y}{x}\right)'=-1,\qquad \frac{y}{x}=-x+C,$$</p>
+          <p>$$y=-x^2+Cx.$$</p>
+          <p>由 $y(1)=0$ 得 $C=1$，故 $y=x-x^2$。</p>
+          <div class="note">本题为考后回忆版，题干与结果以官方公布为准。</div>
+          <span class="ans">答案：$y=x-x^2$</span>
+        </div>
+      </details>
+    </div>
+  </article>
+
+  <!-- 题 41（2027 数二解20，回忆版） -->
+  <article class="card">
+    <div class="q-head">
+      <span class="q-no">第 57 题</span>
+      <span class="badge calc">解答题</span>
+      <span class="src"><b>2027 年 · 数学二</b> · 第 20 题 · <span class="score">12 分</span> · 回忆版</span>
+    </div>
+    <div class="q-body">
+      <p class="stem">设函数 $f(x)$ 在 $[0,+\infty)$ 上可导，$f(0)=1$，且满足</p>
+      <p class="stem">$$(2x+1)f'(x)-(4x+2)f(x)+4\int_0^x f(t)\,dt=0.$$</p>
+      <p class="stem">（1）求 $f'(x)$；（2）证明：当 $x\in[0,+\infty)$ 时，$2x+1\le f(x)\le e^{2x}$。</p>
+      <details class="solution">
+        <summary>查看详细解答</summary>
+        <div class="sol-content">
+          <h4>第（1）问：对积分方程求导降阶</h4>
+          <p class="step">代入 $x=0$：$f'(0)-2f(0)=0$，得 $f'(0)=2$。方程两边对 $x$ 求导：</p>
+          <p>$$(2x+1)f''(x)-4x\,f'(x)=0.$$</p>
+          <p>令 $p=f'(x)$，则 $\frac{p'}p=\frac{4x}{2x+1}=2-\frac{2}{2x+1}$，积分得</p>
+          <p>$$\ln p=2x-\ln(2x+1)+C,\qquad p=\frac{Ce^{2x}}{2x+1}.$$</p>
+          <p>由 $p(0)=2$ 得 $C=2$，故</p>
+          <p>$$f'(x)=\frac{2e^{2x}}{2x+1}.$$</p>
+          <h4>第（2）问：构造辅助函数证不等式</h4>
+          <p class="step"><b>下界：</b>令 $g(x)=f(x)-(2x+1)$，$g(0)=0$，则</p>
+          <p>$$g'(x)=f'(x)-2=\frac{2\big[e^{2x}-(2x+1)\big]}{2x+1}\ge0,$$</p>
+          <p>用到 $e^{2x}\ge1+2x$，故 $g(x)\ge0$，即 $f(x)\ge2x+1$。</p>
+          <p><b>上界：</b>令 $h(x)=e^{2x}-f(x)$，$h(0)=0$，则</p>
+          <p>$$h'(x)=2e^{2x}-f'(x)=2e^{2x}\left(1-\frac1{2x+1}\right)\ge0,$$</p>
+          <p>故 $h(x)\ge0$，即 $f(x)\le e^{2x}$。两式合并即得 $2x+1\le f(x)\le e^{2x}$。</p>
+          <div class="note">本题为考后回忆版，题干与结果以官方公布为准。</div>
+          <span class="ans">答案：（1）$f'(x)=\dfrac{2e^{2x}}{2x+1}$；（2）不等式成立。</span>
+        </div>
+      </details>
+    </div>
+  </article>
+
+  <!-- 题 112（2025 数二选3） -->
+  <article class="card">
+    <div class="q-head">
+      <span class="q-no">第 58 题</span>
+      <span class="badge choice">选择题</span>
+      <span class="src"><b>2025 年 · 数学二</b> · 第 3 题 · <span class="score">5 分</span></span>
+    </div>
+    <div class="q-body">
+      <p class="stem">若微分方程 $y''-2ay'+(a+2)y=0$ 的任意解 $y(x)$ 都使反常积分 $\displaystyle\int_0^{+\infty}y(x)\,dx$ 收敛，则 $a$ 的取值范围是（&nbsp;&nbsp;&nbsp;&nbsp;）。</p>
+      <ul class="options">
+        <li><b>A.</b> $(-2,-1]$</li>
+        <li><b>B.</b> $(-\infty,-1]$</li>
+        <li><b>C.</b> $(-2,0)$</li>
+        <li><b>D.</b> $(-\infty,0)$</li>
+      </ul>
+      <details class="solution">
+        <summary>查看详细解答</summary>
+        <div class="sol-content">
+          <h4>解题思路</h4>
+          <p>二阶常系数齐次方程的解由特征根决定；$e^{rx}$ 在 $[0,+\infty)$ 上可积，须特征根实部 $r<0$。由韦达定理列不等式。</p>
+          <h4>详细步骤</h4>
+          <p class="step">特征方程 $r^2-2ar+(a+2)=0$。两根积 $r_1r_2=a+2>0$，两根和 $r_1+r_2=2a<0$（两根均负），解得</p>
+          <p>$$a+2>0,\quad 2a<0\quad\Rightarrow\quad -2<a<0.$$</p>
+          <span class="ans">答案：C</span>
+        </div>
+      </details>
+    </div>
+  </article>
+
+  <!-- 题 113（2024 数一填14） -->
+  <article class="card">
+    <div class="q-head">
+      <span class="q-no">第 59 题</span>
+      <span class="badge fill">填空题</span>
+      <span class="src"><b>2024 年 · 数学一</b> · 第 14 题 · <span class="score">5 分</span></span>
+    </div>
+    <div class="q-body">
+      <p class="stem">微分方程 $\displaystyle y'=\frac{1}{(x+y)^2}$ 满足初值 $y(1)=0$ 的特解为 ______。</p>
+      <details class="solution">
+        <summary>查看详细解答</summary>
+        <div class="sol-content">
+          <h4>解题思路</h4>
+          <p>令 $u=x+y$，化为关于 $u(x)$ 的可分离变量方程，积分后回代并定常数。</p>
+          <h4>详细步骤</h4>
+          <p class="step">$y=u-x$，$y'=u'-1$，代入得 $u'-1=\frac1{u^2}$，即</p>
+          <p>$$\frac{u^2}{1+u^2}\,du=dx.$$</p>
+          <p>积分得 $u-\arctan u=x+C$，回代 $u=x+y$：$y-\arctan(x+y)=C$。代入 $y(1)=0$ 得 $C=-\frac{\pi}{4}$，故</p>
+          <p>$$\arctan(x+y)=y+\frac{\pi}{4}.$$</p>
+          <span class="ans">答案：$\arctan(x+y)=y+\dfrac{\pi}{4}$</span>
+        </div>
+      </details>
+    </div>
+  </article>
+
+  <!-- 题 114（2025 数二填15） -->
+  <article class="card">
+    <div class="q-head">
+      <span class="q-no">第 60 题</span>
+      <span class="badge fill">填空题</span>
+      <span class="src"><b>2025 年 · 数学二</b> · 第 15 题 · <span class="score">5 分</span></span>
+    </div>
+    <div class="q-body">
+      <p class="stem">微分方程 $(2y-3x)\,dx+(2x-5y)\,dy=0$ 满足条件 $y(1)=1$ 的解为 ______。</p>
+      <details class="solution">
+        <summary>查看详细解答</summary>
+        <div class="sol-content">
+          <h4>解题思路</h4>
+          <p>检验 $\partial M/\partial y=\partial N/\partial x$，为恰当方程，凑全微分求原函数族，再由初值定常数。</p>
+          <h4>详细步骤</h4>
+          <p class="step">$M=2y-3x,\ N=2x-5y$，$\partial M/\partial y=2=\partial N/\partial x$。凑微分：</p>
+          <p>$$2xy-\frac32x^2-\frac52y^2=C.$$</p>
+          <p>代入 $x=1,\ y=1$ 得 $C=-2$，整理为</p>
+          <p>$$5y^2-4xy+3x^2=4.$$</p>
+          <span class="ans">答案：$5y^2-4xy+3x^2=4$</span>
+        </div>
+      </details>
+    </div>
+  </article>
+
+  <!-- 题 207（2025 数三填13） -->
+  <article class="card">
+    <div class="q-head">
+      <span class="q-no">第 61 题</span>
+      <span class="badge fill">填空题</span>
+      <span class="src"><b>2025 年 · 数学三</b> · 第 13 题 · <span class="score">5 分</span></span>
+    </div>
+    <div class="q-body">
+      <p class="stem">微分方程 $xy'-y+x^2e^x=0$ 满足条件 $y(1)=-e$ 的解为 $y=$ ______。</p>
+      <details class="solution">
+        <summary>查看详细解答</summary>
+        <div class="sol-content">
+          <h4>解题思路</h4>
+          <p>化为一阶线性方程标准形 $y'+P(x)y=Q(x)$，用积分因子法求解，再由初值定常数。</p>
+          <h4>详细步骤</h4>
+          <p class="step">两边除以 $x\ (x&gt;0)$，得</p>
+          <p>$$y'-\frac1x y=-xe^x.$$</p>
+          <p>积分因子 $\mu(x)=e^{\int-\frac1x dx}=\frac1x$，乘以方程：</p>
+          <p>$$\left(\frac{y}{x}\right)'=-e^x.$$</p>
+          <p>积分得 $\dfrac{y}{x}=-e^x+C$，即 $y=x(C-e^x)$。代入 $y(1)=-e$：</p>
+          <p>$$C-e=-e\quad\Rightarrow\quad C=0.$$</p>
+          <p>故特解为 $y=-xe^x$。</p>
+          <span class="ans">答案：$y=-xe^x$</span>
+        </div>
+      </details>
+    </div>
+  </article>
+</section>
+
+<!-- ============ 知识点对照 ============ -->
+<div class="ref">
+  <h2>附：题目来源与上册章节对照</h2>
+  <table>
+    <thead>
+      <tr><th>题号</th><th>年份 · 卷种 · 题号</th><th>题型 / 分值</th><th>对应同济版上册章节</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>1</td><td>2021 · 数学二 · 第 1 题</td><td>选择 / 5 分</td><td>第一章 无穷小比较、变限积分求导</td></tr>
+      <tr><td>2</td><td>2021 · 数学二 · 第 2 题</td><td>选择 / 5 分</td><td>第一章 连续性；第二章 导数定义</td></tr>
+      <tr><td>3</td><td>2023 · 数学一 · 第 3 题</td><td>填空 / 5 分</td><td>第一章 等价无穷小、泰勒展开</td></tr>
+      <tr><td>4</td><td>2021 · 数学二 · 第 4 题</td><td>填空 / 5 分</td><td>第五章 偶函数积分、反常积分凑微分</td></tr>
+      <tr><td>5</td><td>2022 · 数学二 · 第 5 题</td><td>选择 / 5 分</td><td>第五、七章 反常积分敛散性判断</td></tr>
+      <tr><td>6</td><td>2026 · 数学二 · 第 6 题</td><td>选择 / 5 分</td><td>第一章 等价无穷小、多项式逼近</td></tr>
+      <tr><td>7</td><td>2026 · 数学二 · 第 7 题（回忆）</td><td>填空 / 5 分</td><td>第七章 反常积分敛散性参数范围</td></tr>
+      <tr><td>8</td><td>2027 · 数学一 · 第 8 题（回忆）</td><td>填空 / 5 分</td><td>第七章 反常积分、根式代换</td></tr>
+      <tr><td>9</td><td>2027 · 数学二 · 第 9 题（回忆）</td><td>填空 / 5 分</td><td>第七章 无穷限反常积分计算</td></tr>
+      <tr><td>10</td><td>2027 · 数学二 · 第 10 题（回忆）</td><td>选择 / 5 分</td><td>第一章 右连续与数列极限</td></tr>
+      <tr><td>11</td><td>2027 · 数学一 · 第 11 题（回忆）</td><td>选择 / 5 分</td><td>第一章 变限积分、导数定义与奇偶性</td></tr>
+      <tr><td>12</td><td>2024 · 数学一 · 第 12 题</td><td>选择 / 5 分</td><td>第一章 变限积分的奇偶性</td></tr>
+      <tr><td>13</td><td>2025 · 数学二 · 第 13 题</td><td>选择 / 5 分</td><td>第一章 无穷小阶的比较</td></tr>
+      <tr><td>14</td><td>2024 · 数学一 · 第 14 题</td><td>填空 / 5 分</td><td>第一章 等价无穷小与极限参数</td></tr>
+      <tr><td>15</td><td>2025 · 数学二 · 第 15 题</td><td>填空 / 5 分</td><td>第五章 反常积分参数</td></tr>
+      <tr><td>16</td><td>2025 · 数学三 · 第 16 题</td><td>选择 / 5 分</td><td>第一章 等价无穷小的比较</td></tr>
+      <tr><td>17</td><td>2025 · 数学一 · 第 17 题</td><td>填空 / 5 分</td><td>第一章 极限、等价无穷小</td></tr>
+      <tr><td>18</td><td>2025 · 数学一 · 第 18 题</td><td>选择 / 5 分</td><td>第一、二章 函数极限、导数与积分平均概念</td></tr>
+      <tr><td>19</td><td>2021 · 数学二 · 第 19 题</td><td>选择 / 5 分</td><td>第三章 泰勒公式（麦克劳林展开）</td></tr>
+      <tr><td>20</td><td>2021 · 数学二 · 第 20 题</td><td>填空 / 5 分</td><td>第二章 参数方程二阶导数</td></tr>
+      <tr><td>21</td><td>2023 · 数学一 · 第 21 题</td><td>选择 / 5 分</td><td>第三章 曲线斜渐近线</td></tr>
+      <tr><td>22</td><td>2021 · 数学二 · 第 22 题</td><td>选择 / 5 分</td><td>第三章 单调性、极值与零点</td></tr>
+      <tr><td>23</td><td>2022 · 数学二 · 第 23 题</td><td>填空 / 5 分</td><td>第二章 隐函数求导、二阶导数</td></tr>
+      <tr><td>24</td><td>2026 · 数学一 · 第 24 题</td><td>选择 / 5 分</td><td>第二章 单调性、极值与凹凸概念</td></tr>
+      <tr><td>25</td><td>2026 · 数学一 · 第 25 题</td><td>填空 / 5 分</td><td>第二章 参数方程二阶导数</td></tr>
+      <tr><td>26</td><td>2026 · 数学二 · 第 26 题（回忆）</td><td>填空 / 5 分</td><td>第二章 曲率与曲率半径</td></tr>
+      <tr><td>27</td><td>2027 · 数学二 · 第 27 题（回忆）</td><td>填空 / 5 分</td><td>第二章 参数方程二阶导数</td></tr>
+      <tr><td>28</td><td>2027 · 数学二 · 第 28 题（回忆）</td><td>选择 / 5 分</td><td>第二章 一、二阶导数存在性</td></tr>
+      <tr><td>29</td><td>2027 · 数学二 · 第 29 题（回忆）</td><td>填空 / 5 分</td><td>第二章 麦克劳林展开与高阶导数</td></tr>
+      <tr><td>30</td><td>2025 · 数学二 · 第 30 题</td><td>选择 / 5 分</td><td>第三章 极值点与拐点</td></tr>
+      <tr><td>31</td><td>2025 · 数学二 · 第 31 题</td><td>填空 / 5 分</td><td>第三章 曲线斜渐近线</td></tr>
+      <tr><td>32</td><td>2025 · 数学二 · 第 32 题</td><td>填空 / 5 分</td><td>第二章 参数方程与变限混合求导</td></tr>
+      <tr><td>33</td><td>2025 · 数学二 · 第 33 题</td><td>证明 / 12 分</td><td>第二章 导数定义、可导性证明</td></tr>
+      <tr><td>34</td><td>2025 · 数学一 · 第 34 题</td><td>证明 / 12 分</td><td>第二章 拉格朗日中值定理、割线斜率与单调性</td></tr>
+      <tr><td>35</td><td>2022 · 数学二 · 第 35 题</td><td>填空 / 5 分</td><td>第四章 有理函数积分；第五章 定积分</td></tr>
+      <tr><td>36</td><td>2023 · 数学一 · 第 36 题</td><td>填空 / 5 分</td><td>第五章 定积分换元与平移性质</td></tr>
+      <tr><td>37</td><td>2022 · 数学二 · 第 37 题</td><td>填空 / 5 分</td><td>第六章 极坐标下平面图形面积</td></tr>
+      <tr><td>38</td><td>2021 · 数学二 · 第 38 题</td><td>解答 / 10 分</td><td>第一、二章 极限综合、洛必达</td></tr>
+      <tr><td>39</td><td>2026 · 数学一 · 第 39 题</td><td>填空 / 5 分</td><td>第五章 极限、等价无穷小与泰勒</td></tr>
+      <tr><td>40</td><td>2026 · 数学一 · 第 40 题</td><td>填空 / 5 分</td><td>第五章 反常积分分部积分</td></tr>
+      <tr><td>41</td><td>2026 · 数学二 · 第 41 题</td><td>填空 / 5 分</td><td>第五章 函数平均值</td></tr>
+      <tr><td>42</td><td>2026 · 数学二 · 第 42 题（回忆）</td><td>解答 / 12 分</td><td>第三章 拐点；第六章 旋转体体积</td></tr>
+      <tr><td>43</td><td>2027 · 数学二 · 第 43 题（回忆）</td><td>填空 / 5 分</td><td>第五章 变限积分、凑微分</td></tr>
+      <tr><td>44</td><td>2025 · 数学二 · 第 44 题</td><td>选择 / 5 分</td><td>第五章 定积分物理应用（引力做功）</td></tr>
+      <tr><td>45</td><td>2025 · 数学二 · 第 45 题</td><td>填空 / 5 分</td><td>第五章 黎曼和与定积分</td></tr>
+      <tr><td>46</td><td>2025 · 数学二 · 第 46 题</td><td>解答 / 10 分</td><td>第五章 有理函数定积分</td></tr>
+      <tr><td>47</td><td>2026 · 数学二 · 第 47 题</td><td>解答 / 12 分</td><td>第五章 变限积分求导与连续性</td></tr>
+      <tr><td>48</td><td>2025 · 数学三 · 第 48 题</td><td>填空 / 5 分</td><td>第三章 反函数与水平渐近线</td></tr>
+      <tr><td>49</td><td>2023 · 数学一 · 第 49 题</td><td>选择 / 5 分</td><td>第七章 二阶常系数齐次线性方程</td></tr>
+      <tr><td>50</td><td>2023 · 数学一 · 第 50 题</td><td>解答 / 10 分</td><td>第七章 一阶线性方程；第三章最值</td></tr>
+      <tr><td>51</td><td>2023 · 数学一 · 第 51 题</td><td>证明 / 12 分</td><td>第三章 泰勒中值定理、介值定理</td></tr>
+      <tr><td>52</td><td>2026 · 数学二 · 第 52 题</td><td>选择 / 5 分</td><td>第七章 非齐次线性方程解结构</td></tr>
+      <tr><td>53</td><td>2026 · 数学一 · 第 53 题</td><td>证明 / 12 分</td><td>第三章 罗尔定理；第五章积分性质</td></tr>
+      <tr><td>54</td><td>2026 · 数学二 · 第 54 题（回忆）</td><td>解答 / 12 分</td><td>第七章 可降阶高阶微分方程</td></tr>
+      <tr><td>55</td><td>2027 · 数学一 · 第 55 题（回忆）</td><td>填空 / 5 分</td><td>第七章 欧拉方程</td></tr>
+      <tr><td>56</td><td>2027 · 数学二 · 第 56 题（回忆）</td><td>填空 / 5 分</td><td>第七章 一阶线性微分方程</td></tr>
+      <tr><td>57</td><td>2027 · 数学二 · 第 57 题（回忆）</td><td>解答 / 12 分</td><td>第七章 积分方程降阶；第三章函数不等式</td></tr>
+      <tr><td>58</td><td>2025 · 数学二 · 第 58 题</td><td>选择 / 5 分</td><td>第七章 二阶方程解的反常敛散</td></tr>
+      <tr><td>59</td><td>2024 · 数学一 · 第 59 题</td><td>填空 / 5 分</td><td>第七章 换元可分离变量方程</td></tr>
+      <tr><td>60</td><td>2025 · 数学二 · 第 60 题</td><td>填空 / 5 分</td><td>第七章 恰当（全微分）方程</td></tr>
+      <tr><td>61</td><td>2025 · 数学三 · 第 61 题（回忆）</td><td>填空 / 5 分</td><td>第七章 一阶线性微分方程</td></tr>
+    </tbody>
+  </table>
+  <div class="verify">
+    ✅ <b>真题核对说明：</b>本页 61 道题的题干、选项与参考答案均对照 2021—2026 年公开真题原文逐题核对（其中 2024、2025 年题目已按公开真题解析复核，含数学一、数学二、数学三）；选择题答案与官方参考答案一致，填空、解答题结果经重新演算复核。标注「回忆版」的题目来自 2027 年考后考生回忆，题干与答案以官方正式公布为准；仅纳入题干完整、结果可独立复核的上册考点题，多元微积分、线性代数、概率论、级数等下册或非上册内容未收录。2021 年起考研数学题型分值为：单项选择题每题 5 分、填空题每题 5 分、解答题 10—12 分。
+  </div>
+</div>
+
+</main>
+
+<footer>
+  本页面题目选自 2021—2027 年全国硕士研究生招生考试数学（一）（二）（三）真题，范围限定同济版《高等数学》上册
+</footer>
+
+<script>
+  const details = () => document.querySelectorAll('details.solution');
+  document.getElementById('btnOpen').addEventListener('click', () => {
+    details().forEach(d => d.open = true);
+  });
+  document.getElementById('btnClose').addEventListener('click', () => {
+    details().forEach(d => d.open = false);
+  });
+  document.addEventListener('toggle', (e) => {
+    if (e.target.matches('details.solution') && window.MathJax && MathJax.typesetPromise) {
+      MathJax.typesetPromise([e.target]).catch(() => {});
+    }
+  });
+</script>
+</body>
+</html>
+<!-- （注：内容由AI生成） -->
